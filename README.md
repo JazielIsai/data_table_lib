@@ -346,7 +346,7 @@ En modo inmediato, define `onValueChange(value, row, event)` en la columna y act
 />
 ```
 
-La virtualización mantiene en el DOM sólo las filas visibles y mide las alturas reales; sirve para tablas grandes sin paginación o con páginas amplias. Usa identificadores estables para conservar selección y edición al desplazarte. Funciona también en `TableEdit`. En la vista galería se usa la paginación habitual. La búsqueda, el ordenamiento y la exportación siguen trabajando sobre todas las filas cargadas. Si el conjunto es demasiado grande para cargarse en el navegador, usa paginación y operaciones remotas. Ejecuta `npm run benchmark:render` para comparar renderizado completo, paginado y virtualizado en tu equipo.
+La virtualización mantiene en el DOM sólo las filas visibles y mide las alturas reales; sirve para tablas grandes sin paginación o con páginas amplias. Usa identificadores estables para conservar selección y edición al desplazarte. Funciona también en `TableEdit`. Cuando cambian la búsqueda, los filtros, el orden o la página, la tabla vuelve al inicio de la zona desplazable. En la vista galería se usa la paginación habitual. La búsqueda, el ordenamiento y la exportación siguen trabajando sobre todas las filas cargadas. Si el conjunto es demasiado grande para cargarse en el navegador, usa paginación y operaciones remotas. Ejecuta `npm run benchmark:render` para comparar renderizado completo, paginado y virtualizado en tu equipo.
 
 Los enlaces de vistas compartidas y las vistas guardadas rechazan datos malformados o excesivamente grandes antes de procesarlos. Como en cualquier aplicación React, valida también en el servidor los cambios realizados por edición y los permisos de acciones; los controles visuales no sustituyen esa validación.
 

@@ -357,6 +357,10 @@ export function DataTable({
   const topSpacer = virtualItems[0]?.start ?? 0;
   const bottomSpacer = virtualItems.length
     ? Math.max(0, rowVirtualizer.getTotalSize() - virtualItems[virtualItems.length - 1].end) : 0;
+  const filtersKey = JSON.stringify(filters ?? {});
+  useEffect(() => {
+    if (virtualEnabled) rowVirtualizer.scrollToOffset(0);
+  }, [virtualEnabled, search, filtersKey, sort?.field, sort?.direction, pageIndex, pageSize]);
   const previewColumn = imagePreview && columnByField.get(imagePreview.field);
   const previewEntries = previewColumn ? pageRows.map((row, index) => ({
     ...imageDetails(row?.[previewColumn.field], row, previewColumn, words),
@@ -790,7 +794,8 @@ export function DataTable({
         labels={words} />}
       {layout === 'table' &&
       <div className={`dt-scroll ${virtualEnabled ? 'dt-scroll-virtual' : ''}`}
-        ref={scrollRef} style={virtualEnabled ? { maxHeight: virtualHeight } : undefined}>
+        ref={scrollRef} tabIndex={virtualEnabled ? 0 : undefined}
+        style={virtualEnabled ? { maxHeight: virtualHeight } : undefined}>
         <table className={`dt-table ${fixedLayout ? 'dt-table-resizable' : ''} ${virtualEnabled ? 'dt-table-virtual' : ''}`}
           style={fixedLayout ? { width: visibleColumns.reduce((sum, column) =>
             sum + (widthFor(column) ?? 160), (selectable ? 42 : 0) + (hasActions ? 160 : 0)),
