@@ -1,21 +1,20 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { filterRows, paginateRows, sortRows } from './rowModel.js';
-import { ActionIcon } from './ActionIcon.jsx';
 import { imageDetails } from './ImageCell.jsx';
-import { ActionButton, SelectionHeader, cellContent } from './cells.jsx';
+import { ActionButton } from './cells.jsx';
 import { ImagePreview } from './ImagePreview.jsx';
-import { ColumnControls } from './ColumnControls.jsx';
 import { GalleryView } from './GalleryView.jsx';
 import { normalizeColumnOrder } from './columnState.js';
 import { columnDefaultsFor, useColumnLayout } from './useColumnLayout.js';
 import { loadLayoutPreference, saveLayoutPreference } from './layoutState.js';
-import { normalizeView, viewsEqual, upsertSavedView } from './viewState.js';
 import { useInitialView, useViewActions } from './useTableView.js';
-import { ViewMenu } from './ViewMenu.jsx';
 import { localeLabels } from './locales.js';
 import { useRowEditing } from './useRowEditing.js';
 import { useCsvExport } from './useCsvExport.js';
 import { useVirtualRows } from './useVirtualRows.js';
+import { TableToolbar } from './TableToolbar.jsx';
+import { TableGrid } from './TableGrid.jsx';
+import { TablePagination } from './TablePagination.jsx';
 
 const defaultId = (row, index) => row?.id ?? index;
 const initialPage = { pageIndex: 0, pageSize: 10 };
@@ -115,7 +114,7 @@ export function DataTable({
   const emitView = (patch) => emitViewRef.current?.(patch);
   const {
     columnOrder, columnVisibility, columnWidths, columnByField, customizableColumns,
-    preferenceVisibleFields, visibleColumns, orderReadOnly, visibilityReadOnly, widthsReadOnly,
+    preferenceVisibleFields, visibleColumns, orderReadOnly, visibilityReadOnly,
     widthFor, clampWidth, fixedLayout, pinStyle, pinClass, commitColumns, changeColumnWidth,
     startResize, moveColumn, toggleColumn, resetColumns
   } = useColumnLayout({ columns, columnDefaults, columnPreferencesKey, seed, fromView, imageView,
@@ -265,46 +264,15 @@ export function DataTable({
 
   return (
     <div className={`dt-container ${className}`.trim()} lang={activeLocale}>
-      {(showSearch || showImageViewControl || showColumnControl || showLayoutControl || showExport || showViewMenu) && <div className="dt-toolbar">
-        {showSearch && <label className="dt-search-label">
-          <span className="dt-visually-hidden">{words.search}</span>
-          <input className="dt-control dt-search" type="search" value={search ?? ''}
-            placeholder={searchPlaceholder} onChange={(event) => changeSearch(event.target.value)} />
-        </label>}
-        {showLayoutControl && <div className="dt-layout-control" role="group" aria-label={words.layout}>
-          <button type="button" className="dt-button" aria-pressed={layout === 'table'}
-            disabled={controlledLayout !== undefined && !onLayoutChange}
-            onClick={() => changeLayout('table')}>{words.layoutTable}</button>
-          <button type="button" className="dt-button" aria-pressed={layout === 'gallery'}
-            disabled={controlledLayout !== undefined && !onLayoutChange}
-            onClick={() => changeLayout('gallery')}>{words.layoutGallery}</button>
-        </div>}
-        {showImageViewControl && layout === 'table' && <label className="dt-image-view-label">{words.imageView}
-          <select className="dt-control" value={imageView}
-            disabled={controlledImageView !== undefined && !onImageViewChange}
-            onChange={(event) => changeImageView(event.target.value)}>
-            <option value="avatar">{words.imageAvatar}</option>
-            <option value="thumbnail">{words.imageThumbnail}</option>
-            <option value="large">{words.imageLarge}</option>
-            <option value="hidden">{words.imageHidden}</option>
-          </select>
-        </label>}
-        {showColumnControl && layout === 'table' && <ColumnControls columns={customizableColumns}
-          visibleFields={preferenceVisibleFields} onMove={moveColumn} onToggle={toggleColumn}
-          onReset={resetColumns} orderReadOnly={orderReadOnly}
-          visibilityReadOnly={visibilityReadOnly} labels={words} />}
-        {showViewMenu && <ViewMenu savedViews={savedViews} currentView={currentView}
-          isCurrent={(saved) => viewsEqual(normalizeView(saved, columns, viewOptions), currentView)}
-          canSave={Boolean(viewsKey)} canShare={linksEnabled}
-          onSave={(name, view) => updateSavedViews(upsertSavedView(savedViews, name, view))}
-          onApply={(saved) => applyView(saved.view)}
-          onDelete={(id) => updateSavedViews(savedViews.filter((saved) => saved.id !== id))}
-          onCopyLink={copyViewLink} labels={words} />}
-        {showExport && <button type="button" className="dt-button" onClick={exportCsv}
-          disabled={loading || exporting || (csvExport.scope === 'selected' && selected.length === 0)}>
-          <ActionIcon name="download" />{exporting ? words.exportingCsv : words.exportCsv}
-        </button>}
-      </div>}
+      {(showSearch || showImageViewControl || showColumnControl || showLayoutControl || showExport || showViewMenu) && <TableToolbar {...{
+        words, searchPlaceholder, search, changeSearch, showSearch, showLayoutControl,
+        layout, controlledLayout, onLayoutChange, changeLayout, showImageViewControl, imageView,
+        controlledImageView, onImageViewChange, changeImageView, showColumnControl, customizableColumns, preferenceVisibleFields,
+        moveColumn, toggleColumn, resetColumns, orderReadOnly, visibilityReadOnly, showViewMenu,
+        savedViews, currentView, columns, viewOptions, viewsKey, linksEnabled,
+        updateSavedViews, applyView, copyViewLink, showExport, exportCsv, loading,
+        exporting, csvExport, selected
+      }} />}
       {error && <div className="dt-message dt-error" role="alert">{error}</div>}
       {exportError && <div className="dt-message dt-error" role="alert">{exportError}</div>}
       {selectable && selected.length > 0 && bulkActionItems.length > 0 &&
@@ -346,167 +314,20 @@ export function DataTable({
         onImageOpen={(value, row, id) => openImage(value, row, galleryImageColumn, id)}
         loading={loading} loadingMessage={loadingMessage} emptyMessage={emptyMessage}
         labels={words} />}
-      {layout === 'table' &&
-      <div className={`dt-scroll ${virtualEnabled ? 'dt-scroll-virtual' : ''}`}
-        ref={scrollRef} tabIndex={virtualEnabled ? 0 : undefined}
-        style={virtualEnabled ? { maxHeight: virtualHeight } : undefined}>
-        <table className={`dt-table ${fixedLayout ? 'dt-table-resizable' : ''} ${virtualEnabled ? 'dt-table-virtual' : ''}`}
-          style={fixedLayout ? { width: visibleColumns.reduce((sum, column) =>
-            sum + (widthFor(column) ?? 160), (selectable ? 42 : 0) + (hasActions ? 160 : 0)),
-            minWidth: 0 } : undefined}
-          aria-busy={loading} aria-rowcount={virtualEnabled ? pageRows.length + 1 : undefined}>
-          {caption && <caption>{caption}</caption>}
-          {fixedLayout && <colgroup>
-            {selectable && <col style={{ width: 42 }} />}
-            {visibleColumns.map((column) => <col key={column.field}
-              style={{ width: widthFor(column) ?? 160 }} />)}
-            {hasActions && <col style={{ width: 160 }} />}
-          </colgroup>}
-          <thead>
-            <tr>
-              {selectable && <th scope="col" className={`dt-selection ${fixedLayout ? 'dt-pinned-left' : ''}`}
-                style={fixedLayout ? { left: 0 } : undefined}>
-                <SelectionHeader checked={pageIds.length > 0 && selectedPageCount === pageIds.length}
-                  mixed={selectedPageCount > 0 && selectedPageCount < pageIds.length}
-                  onChange={togglePage} label={words.selectPage} />
-              </th>}
-              {visibleColumns.map((column) => {
-                const canSort = (sortable || column.sortable) && column.sortable !== false;
-                const direction = sort?.field === column.field ? sort.direction : null;
-                return <th scope="col" key={column.field}
-                  className={[resizableColumns && 'dt-resizable-heading', pinClass(column)].filter(Boolean).join(' ') || undefined}
-                  style={pinStyle(column)}
-                  aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}>
-                  {canSort
-                    ? <button type="button" className="dt-sort" onClick={() => changeSort(column)}>
-                        {column.headerName ?? column.field}
-                        <span aria-hidden="true" className="dt-sort-icon">
-                          {direction === 'asc' ? '↑' : direction === 'desc' ? '↓' : '↕'}
-                        </span>
-                      </button>
-                    : column.headerName ?? column.field}
-                  {resizableColumns && column.resizable !== false && <span
-                    role="separator" tabIndex={0} aria-orientation="vertical"
-                    aria-label={words.resizeColumn(column.headerName ?? column.field)}
-                    aria-valuemin={column.minWidth ?? 80} aria-valuemax={column.maxWidth ?? 800}
-                    aria-valuenow={widthFor(column) ?? 160}
-                    className="dt-resize-handle"
-                    onPointerDown={(event) => startResize(event, column)}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-                      event.preventDefault();
-                      changeColumnWidth(column.field, clampWidth(column,
-                        (widthFor(column) ?? event.currentTarget.parentElement.getBoundingClientRect().width)
-                        + (event.key === 'ArrowRight' ? 1 : -1) * (event.shiftKey ? 25 : 10)));
-                    }} />}
-                </th>;
-              })}
-              {hasActions && <th scope="col" className={pinActions ? 'dt-pinned-right' : undefined}
-                style={pinActions ? { right: 0 } : undefined}>{actionsHeader}</th>}
-            </tr>
-            {visibleColumns.some((column) => column.filterable) && <tr className="dt-filter-row">
-              {selectable && <th role="presentation" className={fixedLayout ? 'dt-pinned-left' : undefined}
-                style={fixedLayout ? { left: 0 } : undefined} />}
-              {visibleColumns.map((column) => <th role="presentation" key={column.field}
-                className={pinClass(column)} style={pinStyle(column)}>
-                {column.filterable && <input className="dt-control" type="search"
-                  aria-label={words.filter(column.headerName ?? column.field)}
-                  value={filters[column.field] ?? ''} placeholder={words.filterPlaceholder}
-                  onChange={(event) => changeFilter(column.field, event.target.value)} />}
-              </th>)}
-              {hasActions && <th role="presentation" className={pinActions ? 'dt-pinned-right' : undefined}
-                style={pinActions ? { right: 0 } : undefined} />}
-            </tr>}
-          </thead>
-          <tbody>
-            {virtualEnabled && topSpacer > 0 && <tr aria-hidden="true" className="dt-virtual-spacer">
-              <td colSpan={Math.max(colSpan, 1)} style={{ height: topSpacer }} /></tr>}
-            {loading ? <tr><td className="dt-empty" colSpan={Math.max(colSpan, 1)}
-              role="status">{loadingMessage}</td></tr>
-              : pageRows.length === 0 ? <tr><td className="dt-empty"
-                colSpan={Math.max(colSpan, 1)}>{emptyMessage}</td></tr>
-              : renderedRows.map(({ row: originalRow, index: rowIndex, item }) => {
-                const id = getRowId(originalRow, rowIndex);
-                const key = String(id);
-                const row = saveMode ? drafts[key] ?? originalRow : originalRow;
-                const disabled = Boolean(saving[key]);
-                return <tr key={id} data-index={item?.index}
-                  ref={item ? measureElement : undefined}
-                  aria-rowindex={item ? rowIndex + 2 : undefined}
-                  aria-selected={selectable ? selectedSet.has(key) : undefined}>
-                  {selectable && <td className={`dt-selection ${fixedLayout ? 'dt-pinned-left' : ''}`}
-                    style={fixedLayout ? { left: 0 } : undefined}>
-                    <input type="checkbox" checked={selectedSet.has(key)}
-                      aria-label={words.selectRow(id)}
-                      onChange={() => changeSelection(selectedSet.has(key)
-                        ? selected.filter((item) => String(item) !== key)
-                        : [...selected, id])} />
-                  </td>}
-                  {visibleColumns.map((column) => {
-                    const fieldError = validation[key]?.[column.field];
-                    const errorId = `${errorPrefix}-${key}-${column.field}`;
-                    return <td key={column.field} data-label={column.headerName ?? column.field}
-                      className={pinClass(column)} style={pinStyle(column)}>
-                      {cellContent({ row, column, rowIndex, rowId: id, imageView, imageOpenLabel: words.imageOpen,
-                        onImageOpen: (value, currentRow, imageColumn) => {
-                          openImage(value, currentRow, imageColumn, id);
-                        }, editable, saveMode, error: fieldError,
-                        errorId, disabled, fileVersion: fileVersions[key] ?? 0,
-                        selectOptionLabel: words.selectOption, words,
-                        onEdit: (event) => updateEdit(event, originalRow, column, id) })}
-                      {fieldError && <span className="dt-field-error" id={errorId}>{fieldError}</span>}
-                    </td>;
-                  })}
-                  {hasActions && <td data-label={actionsHeader}
-                    className={pinActions ? 'dt-pinned-right' : undefined}
-                    style={pinActions ? { right: 0 } : undefined}>
-                    <div className="dt-actions">
-                      {actionItems.map((action, index) => <ActionButton key={action.id ?? index}
-                        action={action} disabled={disabled}
-                        onClick={(event) => legacyEditActions
-                          ? action.onClick?.(event, originalRow)
-                          : action.onClick?.(originalRow, event)} />)}
-                      {saveMode && drafts[key] && <>
-                        <button type="button" className="dt-button dt-primary"
-                          disabled={disabled || !onSave} onClick={() => saveRow(id, originalRow)}>
-                          <ActionIcon name="check" />
-                          {disabled ? loadingMessage : saveLabel}
-                        </button>
-                        <button type="button" className="dt-button" disabled={disabled}
-                          onClick={() => { clearDraft(key); onCancel?.(originalRow); }}>
-                          <ActionIcon name="close" />
-                          {cancelLabel}
-                        </button>
-                      </>}
-                    </div>
-                    {saveErrors[key] && <span className="dt-field-error" role="alert">{saveErrors[key]}</span>}
-                  </td>}
-                </tr>;
-              })}
-            {virtualEnabled && bottomSpacer > 0 && <tr aria-hidden="true" className="dt-virtual-spacer">
-              <td colSpan={Math.max(colSpan, 1)} style={{ height: bottomSpacer }} /></tr>}
-          </tbody>
-        </table>
-      </div>}
-      {showPagination && <div className="dt-pagination">
-        <span aria-live="polite">{words.range(total === 0 ? 0 : pageIndex * pageSize + 1,
-          Math.min((pageIndex + 1) * pageSize, total), total)}</span>
-        <div className="dt-page-actions">
-          <label>{words.rowsPerPage}
-            <select className="dt-control" value={pageSize}
-              onChange={(event) => changePage({ pageIndex: 0, pageSize: Number(event.target.value) })}>
-              {[10, 25, 50, 100].includes(pageSize) ? [10, 25, 50, 100].map((size) =>
-                <option key={size} value={size}>{size}</option>)
-                : [pageSize, 10, 25, 50, 100].map((size) =>
-                  <option key={size} value={size}>{size}</option>)}
-            </select>
-          </label>
-          <button type="button" className="dt-button" disabled={pageIndex === 0 || loading}
-            onClick={() => changePage({ pageIndex: pageIndex - 1, pageSize })}>{previousLabel}</button>
-          <button type="button" className="dt-button" disabled={pageIndex >= maxPage || loading}
-            onClick={() => changePage({ pageIndex: pageIndex + 1, pageSize })}>{nextLabel}</button>
-        </div>
-      </div>}
+      {layout === 'table' && <TableGrid {...{
+        virtualEnabled, scrollRef, virtualHeight, fixedLayout, visibleColumns, widthFor,
+        clampWidth, selectable, hasActions, loading, pageRows, renderedRows,
+        topSpacer, bottomSpacer, measureElement, caption, colSpan, pageIds,
+        selectedPageCount, togglePage, selected, selectedSet, changeSelection, words,
+        sortable, sort, changeSort, resizableColumns, startResize, changeColumnWidth,
+        pinClass, pinStyle, pinActions, actionsHeader, filters, changeFilter,
+        loadingMessage, emptyMessage, getRowId, imageView, openImage, errorPrefix,
+        editable, saveMode, drafts, saving, validation, saveErrors,
+        fileVersions, updateEdit, saveRow, clearDraft, onSave, onCancel,
+        saveLabel, cancelLabel, actionItems, legacyEditActions
+      }} />}
+      {showPagination && <TablePagination {...{ words, total, pageIndex, pageSize, maxPage, loading,
+        changePage, previousLabel, nextLabel }} />}
       <ImagePreview entry={previewEntry} previous={previewEntries[previewIndex - 1]}
         next={previewEntries[previewIndex + 1]}
         onPrevious={() => setImagePreview({ ...imagePreview, rowId: previewEntries[previewIndex - 1].rowId })}
