@@ -11,6 +11,15 @@ export interface TableGalleryOptions<Row extends TableRow = TableRow> {
   aspectRatio?: 'auto' | 'square' | 'landscape' | 'portrait';
   cardSize?: 'compact' | 'comfortable';
   renderDetails?: (row: Row, rowIndex: number) => ReactNode;
+  /** Renders only the cards near the viewport. Off by default; useful from ~500 photos. */
+  virtualization?: boolean | {
+    /** Scroll area height in pixels. Default: 640. */
+    height?: number;
+    /** Estimated height of a row of cards in pixels; real rows are measured. Default: 320. */
+    estimateRowHeight?: number;
+    /** Extra rows of cards rendered above and below the viewport. Default: 2. */
+    overscan?: number;
+  };
 }
 export type TableActionIconName = 'view' | 'edit' | 'delete' | 'download' | 'more' | 'check' | 'close';
 export interface TableImageValue {
@@ -132,6 +141,8 @@ export interface TableLabels {
   imagePrevious?: string;
   imageNext?: string;
   imageClose?: string;
+  /** Position in the photo viewer, e.g. "3 de 12". */
+  imageCounter?: (current: number, total: number) => string;
   columns?: string;
   resetColumns?: string;
   moveColumnUp?: (header: string) => string;
@@ -210,7 +221,7 @@ interface BaseProps<Row extends TableRow> {
   filters?: Record<string, string>;
   onFiltersChange?: (filters: Record<string, string>) => void;
   paginationEnabled?: boolean;
-  /** Renders only visible table rows. Gallery layout continues to use pagination. */
+  /** Renders only visible table rows. For the gallery, use `gallery.virtualization`. */
   virtualization?: boolean | {
     /** Scroll area height in pixels. Default: 560. */
     height?: number;

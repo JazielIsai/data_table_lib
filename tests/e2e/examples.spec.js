@@ -49,3 +49,25 @@ test('virtualized table keeps the DOM bounded while scrolling', async ({ page })
   const accessibility = await new AxeBuilder({ page }).include('.dt-container').analyze();
   expect(accessibility.violations).toEqual([]);
 });
+
+test('virtualized gallery keeps the DOM bounded and the viewer crosses the whole catalog', async ({ page }) => {
+  await page.goto('../benchmarks/?rows=2000&virtualized=true&searchable=true&layout=gallery');
+  const gallery = page.getByRole('region', { name: 'Photo gallery' });
+  const cards = gallery.getByRole('listitem');
+  await expect(gallery.getByRole('heading', { name: 'Person 1', exact: true })).toBeVisible();
+  expect(await cards.count()).toBeLessThan(80);
+  expect(await cards.first().getAttribute('aria-setsize')).toBe('2000');
+  await page.locator('.dt-gallery-scroll').evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await expect(gallery.getByRole('heading', { name: 'Person 2000', exact: true })).toBeVisible();
+  expect(await cards.count()).toBeLessThan(80);
+  await gallery.getByRole('button', { name: 'Enlarge Photo of Person 2000' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Enlarged photo' });
+  await expect(dialog.getByText('2000 of 2000')).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(dialog.getByRole('img', { name: 'Photo of Person 1999' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('searchbox').fill('Person 1999');
+  await expect(cards).toHaveCount(1);
+  const accessibility = await new AxeBuilder({ page }).include('.dt-container').analyze();
+  expect(accessibility.violations).toEqual([]);
+});
