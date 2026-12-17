@@ -1,0 +1,58 @@
+import { ActionIcon } from './ActionIcon.jsx';
+import { ColumnControls } from './ColumnControls.jsx';
+import { ViewMenu } from './ViewMenu.jsx';
+import { normalizeView, upsertSavedView, viewsEqual } from './viewState.js';
+
+/** Search, layout, image size, columns, views and export controls above the table. */
+export function TableToolbar({
+  words, searchPlaceholder, search, changeSearch, showSearch, showLayoutControl, layout,
+  controlledLayout, onLayoutChange, changeLayout, showImageViewControl, imageView,
+  controlledImageView, onImageViewChange, changeImageView, showColumnControl, customizableColumns,
+  preferenceVisibleFields, moveColumn, toggleColumn, resetColumns, orderReadOnly,
+  visibilityReadOnly, showViewMenu, savedViews, currentView, columns, viewOptions, viewsKey,
+  linksEnabled, updateSavedViews, applyView, copyViewLink, showExport, exportCsv, loading,
+  exporting, csvExport, selected
+}) {
+  return (
+<div className="dt-toolbar">
+      {showSearch && <label className="dt-search-label">
+        <span className="dt-visually-hidden">{words.search}</span>
+        <input className="dt-control dt-search" type="search" value={search ?? ''}
+          placeholder={searchPlaceholder} onChange={(event) => changeSearch(event.target.value)} />
+      </label>}
+      {showLayoutControl && <div className="dt-layout-control" role="group" aria-label={words.layout}>
+        <button type="button" className="dt-button" aria-pressed={layout === 'table'}
+          disabled={controlledLayout !== undefined && !onLayoutChange}
+          onClick={() => changeLayout('table')}>{words.layoutTable}</button>
+        <button type="button" className="dt-button" aria-pressed={layout === 'gallery'}
+          disabled={controlledLayout !== undefined && !onLayoutChange}
+          onClick={() => changeLayout('gallery')}>{words.layoutGallery}</button>
+      </div>}
+      {showImageViewControl && layout === 'table' && <label className="dt-image-view-label">{words.imageView}
+        <select className="dt-control" value={imageView}
+          disabled={controlledImageView !== undefined && !onImageViewChange}
+          onChange={(event) => changeImageView(event.target.value)}>
+          <option value="avatar">{words.imageAvatar}</option>
+          <option value="thumbnail">{words.imageThumbnail}</option>
+          <option value="large">{words.imageLarge}</option>
+          <option value="hidden">{words.imageHidden}</option>
+        </select>
+      </label>}
+      {showColumnControl && layout === 'table' && <ColumnControls columns={customizableColumns}
+        visibleFields={preferenceVisibleFields} onMove={moveColumn} onToggle={toggleColumn}
+        onReset={resetColumns} orderReadOnly={orderReadOnly}
+        visibilityReadOnly={visibilityReadOnly} labels={words} />}
+      {showViewMenu && <ViewMenu savedViews={savedViews} currentView={currentView}
+        isCurrent={(saved) => viewsEqual(normalizeView(saved, columns, viewOptions), currentView)}
+        canSave={Boolean(viewsKey)} canShare={linksEnabled}
+        onSave={(name, view) => updateSavedViews(upsertSavedView(savedViews, name, view))}
+        onApply={(saved) => applyView(saved.view)}
+        onDelete={(id) => updateSavedViews(savedViews.filter((saved) => saved.id !== id))}
+        onCopyLink={copyViewLink} labels={words} />}
+      {showExport && <button type="button" className="dt-button" onClick={exportCsv}
+        disabled={loading || exporting || (csvExport.scope === 'selected' && selected.length === 0)}>
+        <ActionIcon name="download" />{exporting ? words.exportingCsv : words.exportCsv}
+      </button>}
+    </div>
+  );
+}
