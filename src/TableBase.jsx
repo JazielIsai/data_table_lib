@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
 import { filterRows, paginateRows, sortRows } from './rowModel.js';
 import { ActionIcon } from './ActionIcon.jsx';
 import { imageDetails } from './ImageCell.jsx';
@@ -15,6 +14,7 @@ import { ViewMenu } from './ViewMenu.jsx';
 import { localeLabels } from './locales.js';
 import { useRowEditing } from './useRowEditing.js';
 import { useCsvExport } from './useCsvExport.js';
+import { useVirtualRows } from './useVirtualRows.js';
 
 const defaultId = (row, index) => row?.id ?? index;
 const initialPage = { pageIndex: 0, pageSize: 10 };
@@ -211,35 +211,9 @@ export function DataTable({
   const pageIndex = Math.max(0, Math.min(Number(pagination.pageIndex) || 0, maxPage));
   const pageRows = showPagination && !manualPagination
     ? paginateRows(processedRows, pageIndex, pageSize) : processedRows;
-  const virtualOptions = typeof virtualization === 'object' && virtualization !== null
-    ? virtualization : {};
-  const virtualEnabled = Boolean(virtualization) && layout === 'table';
-  const virtualHeight = Number.isFinite(virtualOptions.height) && virtualOptions.height > 0
-    ? virtualOptions.height : 560;
-  const estimatedRowHeight = Number.isFinite(virtualOptions.estimateRowHeight)
-    && virtualOptions.estimateRowHeight > 0 ? virtualOptions.estimateRowHeight : 56;
-  const overscan = Number.isInteger(virtualOptions.overscan) && virtualOptions.overscan >= 0
-    ? virtualOptions.overscan : 5;
-  const rowVirtualizer = useVirtualizer({
-    count: virtualEnabled ? pageRows.length : 0,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => estimatedRowHeight,
-    getItemKey: (index) => String(getRowId(pageRows[index], index)),
-    overscan,
-    initialRect: { width: 0, height: virtualHeight },
-    useFlushSync: false
-  });
-  const virtualItems = virtualEnabled ? rowVirtualizer.getVirtualItems() : [];
-  const renderedRows = virtualEnabled
-    ? virtualItems.map((item) => ({ row: pageRows[item.index], index: item.index, item }))
-    : pageRows.map((row, index) => ({ row, index, item: null }));
-  const topSpacer = virtualItems[0]?.start ?? 0;
-  const bottomSpacer = virtualItems.length
-    ? Math.max(0, rowVirtualizer.getTotalSize() - virtualItems[virtualItems.length - 1].end) : 0;
-  const filtersKey = JSON.stringify(filters ?? {});
-  useEffect(() => {
-    if (virtualEnabled) rowVirtualizer.scrollToOffset(0);
-  }, [virtualEnabled, search, filtersKey, sort?.field, sort?.direction, pageIndex, pageSize]);
+  const { virtualEnabled, virtualHeight, renderedRows, topSpacer, bottomSpacer, measureElement } =
+    useVirtualRows({ virtualization, layout, pageRows, getRowId, scrollRef,
+      resetKeys: [search, JSON.stringify(filters ?? {}), sort?.field, sort?.direction, pageIndex, pageSize] });
   const previewColumn = imagePreview && columnByField.get(imagePreview.field);
   const previewEntries = previewColumn ? pageRows.map((row, index) => ({
     ...imageDetails(row?.[previewColumn.field], row, previewColumn, words),
@@ -676,7 +650,7 @@ export function DataTable({
                 const row = saveMode ? drafts[key] ?? originalRow : originalRow;
                 const disabled = Boolean(saving[key]);
                 return <tr key={id} data-index={item?.index}
-                  ref={item ? rowVirtualizer.measureElement : undefined}
+                  ref={item ? measureElement : undefined}
                   aria-rowindex={item ? rowIndex + 2 : undefined}
                   aria-selected={selectable ? selectedSet.has(key) : undefined}>
                   {selectable && <td className={`dt-selection ${fixedLayout ? 'dt-pinned-left' : ''}`}
