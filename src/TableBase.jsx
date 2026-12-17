@@ -9,12 +9,12 @@ import { ColumnControls } from './ColumnControls.jsx';
 import { GalleryView } from './GalleryView.jsx';
 import { loadColumnPreferences, normalizeColumnOrder, saveColumnPreferences } from './columnState.js';
 import { loadLayoutPreference, saveLayoutPreference } from './layoutState.js';
-import { downloadBlob, downloadCsv, toCsv } from './csv.js';
 import { encodeView, loadSavedViews, normalizeView, readViewParam, saveSavedViews,
   upsertSavedView, viewsEqual, withViewParam } from './viewState.js';
 import { ViewMenu } from './ViewMenu.jsx';
 import { localeLabels } from './locales.js';
 import { useRowEditing } from './useRowEditing.js';
+import { useCsvExport } from './useCsvExport.js';
 
 const defaultId = (row, index) => row?.id ?? index;
 const initialPage = { pageIndex: 0, pageSize: 10 };
@@ -103,8 +103,6 @@ export function DataTable({
     ? storedColumns : loadColumnPreferences(columnPreferencesKey, columnDefaults);
   const [imagePreview, setImagePreview] = useState(null);
   const [dragWidths, setDragWidths] = useState({});
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState('');
   const [storedViews, setStoredViews] = useState(() => ({ key: viewsKey, views: loadSavedViews(viewsKey) }));
   const savedViews = storedViews.key === viewsKey ? storedViews.views : loadSavedViews(viewsKey);
   const resizeCleanup = useRef(null);
@@ -149,6 +147,7 @@ export function DataTable({
   const preferenceVisibleFields = customizableColumns.filter((column) =>
     columnVisibility[column.field] !== false).map((column) => column.field);
   const saveMode = editable && editMode === 'save';
+  const { exporting, exportError, runExport } = useCsvExport({ csvExport, words });
   const { drafts, validation, saving, saveErrors, fileVersions, updateEdit, clearDraft, saveRow } =
     useRowEditing({ columns, saveMode, onSave });
   const hasImageColumns = columns.some((column) => column.type === 'image' && !column.hidden);
@@ -448,30 +447,17 @@ export function DataTable({
     setStoredViews({ key: viewsKey, views: next });
     saveSavedViews(viewsKey, next);
   };
-  const exportCsv = async () => {
-    if (exporting) return;
-    setExportError('');
+  const exportCsv = () => {
     const scope = csvExport.scope ?? 'filtered';
-    const exportRows = scope === 'selected'
-      ? processedRows.filter((row, index) => selectedSet.has(String(getRowId(row, index))))
-      : scope === 'page' ? pageRows : processedRows;
-    const exportColumns = visibleColumns.filter((column) => column.type !== 'button');
-    const context = { scope, columns: exportColumns, selectedIds: selected,
-      search, filters, sort, pagination: { pageIndex, pageSize }, rowCount: total };
-    setExporting(true);
-    try {
-      if (csvExport.onExport) {
-        const result = await csvExport.onExport(exportRows, context);
-        if (result instanceof Blob) downloadBlob(result, csvExport.filename);
-        else if (result?.blob instanceof Blob) {
-          downloadBlob(result.blob, result.filename ?? csvExport.filename);
-        }
-      } else downloadCsv(toCsv(exportRows, exportColumns), csvExport.filename);
-    } catch (cause) {
-      setExportError(cause?.message || words.exportError);
-    } finally {
-      setExporting(false);
-    }
+    runExport({
+      scope,
+      rows: scope === 'selected'
+        ? processedRows.filter((row, index) => selectedSet.has(String(getRowId(row, index))))
+        : scope === 'page' ? pageRows : processedRows,
+      columns: visibleColumns.filter((column) => column.type !== 'button'),
+      context: { selectedIds: selected, search, filters, sort,
+        pagination: { pageIndex, pageSize }, rowCount: total }
+    });
   };
   const togglePage = () => {
     const allSelected = pageIds.length > 0 && selectedPageCount === pageIds.length;
