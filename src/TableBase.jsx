@@ -6,7 +6,8 @@ import { ActionButton, SelectionHeader, cellContent } from './cells.jsx';
 import { ImagePreview } from './ImagePreview.jsx';
 import { ColumnControls } from './ColumnControls.jsx';
 import { GalleryView } from './GalleryView.jsx';
-import { loadColumnPreferences, normalizeColumnOrder, saveColumnPreferences } from './columnState.js';
+import { normalizeColumnOrder } from './columnState.js';
+import { columnDefaultsFor, useColumnLayout } from './useColumnLayout.js';
 import { loadLayoutPreference, saveLayoutPreference } from './layoutState.js';
 import { encodeView, loadSavedViews, normalizeView, readViewParam, saveSavedViews,
   upsertSavedView, viewsEqual, withViewParam } from './viewState.js';
@@ -64,11 +65,8 @@ export function DataTable({
   const viewParam = (typeof shareableViews === 'object' && shareableViews?.param) || 'view';
   const viewOptions = { sortable,
     galleryAvailable: !editable && columns.some((column) => column.type === 'image' && !column.hidden) };
-  const columnDefaults = {
-    order: defaultColumnOrder ?? columns.map((column) => column.field),
-    visibility: defaultColumnVisibility ?? {},
-    widths: defaultColumnWidths ?? {}
-  };
+  const columnDefaults = columnDefaultsFor({ columns, defaultColumnOrder, defaultColumnVisibility,
+    defaultColumnWidths });
   // What a view looks like before anyone changes it; links store only the differences.
   const baseView = { search: '', filters: {}, sort: null,
     columnOrder: normalizeColumnOrder(columnDefaults.order, columns),
@@ -92,20 +90,9 @@ export function DataTable({
     : loadLayoutPreference(layoutPreferencesKey, defaultLayout));
   const localLayout = storedLayout.key === layoutPreferencesKey
     ? storedLayout.layout : loadLayoutPreference(layoutPreferencesKey, defaultLayout).layout;
-  const [storedColumns, setStoredColumns] = useState(() => {
-    const saved = loadColumnPreferences(columnPreferencesKey, columnDefaults);
-    return { ...saved,
-      order: seed.columnOrder ?? saved.order,
-      visibility: seed.columnVisibility ?? saved.visibility,
-      widths: seed.columnWidths ?? saved.widths };
-  });
-  const localColumns = storedColumns.key === columnPreferencesKey
-    ? storedColumns : loadColumnPreferences(columnPreferencesKey, columnDefaults);
   const [imagePreview, setImagePreview] = useState(null);
-  const [dragWidths, setDragWidths] = useState({});
   const [storedViews, setStoredViews] = useState(() => ({ key: viewsKey, views: loadSavedViews(viewsKey) }));
   const savedViews = storedViews.key === viewsKey ? storedViews.views : loadSavedViews(viewsKey);
-  const resizeCleanup = useRef(null);
   const scrollRef = useRef(null);
   const viewBatch = useRef(null);
   const initialViewAnnounced = useRef(false);
@@ -113,14 +100,10 @@ export function DataTable({
   const errorPrefix = useId().replace(/:/g, '');
 
   useEffect(() => {
-    if (storedColumns.key !== columnPreferencesKey) setStoredColumns(localColumns);
-  }, [columnPreferencesKey, storedColumns.key]);
-  useEffect(() => {
     if (storedLayout.key !== layoutPreferencesKey) {
       setStoredLayout(loadLayoutPreference(layoutPreferencesKey, defaultLayout));
     }
   }, [layoutPreferencesKey, storedLayout.key]);
-  useEffect(() => () => resizeCleanup.current?.(), []);
 
   const fromView = (key, local) => controlledView?.[key] !== undefined ? controlledView[key] : local;
   const sort = controlledSort !== undefined ? controlledSort : fromView('sort', localSort);
@@ -130,30 +113,25 @@ export function DataTable({
   const selected = controlledSelected !== undefined ? controlledSelected : localSelected;
   const imageView = controlledImageView ?? fromView('imageView', localImageView);
   const requestedLayout = controlledLayout ?? fromView('layout', localLayout);
-  const columnOrder = normalizeColumnOrder(controlledColumnOrder
-    ?? fromView('columnOrder', localColumns.order), columns);
-  const columnVisibility = controlledColumnVisibility
-    ?? fromView('columnVisibility', localColumns.visibility);
-  const columnWidths = controlledColumnWidths
-    ?? fromView('columnWidths', localColumns.widths) ?? {};
-  const columnByField = new Map(columns.map((column) => [column.field, column]));
-  const preferredColumns = columnOrder.map((field) => columnByField.get(field));
-  const orderedColumns = [
-    ...preferredColumns.filter((column) => column.pinned === 'left'),
-    ...preferredColumns.filter((column) => column.pinned !== 'left' && column.pinned !== 'right'),
-    ...preferredColumns.filter((column) => column.pinned === 'right')
-  ];
-  const customizableColumns = orderedColumns.filter((column) => !column.hidden);
-  const preferenceVisibleFields = customizableColumns.filter((column) =>
-    columnVisibility[column.field] !== false).map((column) => column.field);
   const saveMode = editable && editMode === 'save';
   const { exporting, exportError, runExport } = useCsvExport({ csvExport, words });
   const { drafts, validation, saving, saveErrors, fileVersions, updateEdit, clearDraft, saveRow } =
     useRowEditing({ columns, saveMode, onSave });
+  const actionItems = Array.isArray(actions) ? actions : [];
+  const bulkActionItems = Array.isArray(bulkActions) ? bulkActions : [];
+  const hasActions = actionItems.length > 0 || saveMode;
+  const emitViewRef = useRef(null);
+  const emitView = (patch) => emitViewRef.current?.(patch);
+  const {
+    columnOrder, columnVisibility, columnWidths, columnByField, customizableColumns,
+    preferenceVisibleFields, visibleColumns, orderReadOnly, visibilityReadOnly, widthsReadOnly,
+    widthFor, clampWidth, fixedLayout, pinStyle, pinClass, commitColumns, changeColumnWidth,
+    startResize, moveColumn, toggleColumn, resetColumns
+  } = useColumnLayout({ columns, columnDefaults, columnPreferencesKey, seed, fromView, imageView,
+    controlledColumnOrder, onColumnOrderChange, controlledColumnVisibility, onColumnVisibilityChange,
+    controlledColumnWidths, onColumnWidthsChange, resizableColumns, pinActions, selectable,
+    hasActions, emitView });
   const hasImageColumns = columns.some((column) => column.type === 'image' && !column.hidden);
-  const visibleColumns = orderedColumns.filter((column) => !column.hidden
-    && columnVisibility[column.field] !== false
-    && !(column.type === 'image' && imageView === 'hidden'));
   const galleryImageColumn = columns.find((column) => column.type === 'image'
     && column.field === gallery.imageField)
     ?? columns.find((column) => column.type === 'image' && !column.hidden);
@@ -166,32 +144,10 @@ export function DataTable({
     && column.type !== 'image' && (sortable || column.sortable) && column.sortable !== false);
   const galleryFilterColumns = columns.filter((column) => !column.hidden
     && column.type !== 'image' && column.filterable);
-  const actionItems = Array.isArray(actions) ? actions : [];
-  const bulkActionItems = Array.isArray(bulkActions) ? bulkActions : [];
-  const hasActions = actionItems.length > 0 || saveMode;
-  const fixedLayout = resizableColumns || pinActions
-    || visibleColumns.some((column) => column.pinned === 'left' || column.pinned === 'right');
-  const pinStyle = (column) => {
-    if (column.pinned === 'left') {
-      const previous = visibleColumns.slice(0, visibleColumns.indexOf(column));
-      return { left: (selectable ? 42 : 0) + previous.reduce((sum, item) => sum + (widthFor(item) ?? 160), 0) };
-    }
-    if (column.pinned === 'right') {
-      const following = visibleColumns.slice(visibleColumns.indexOf(column) + 1);
-      return { right: (pinActions && hasActions ? 160 : 0)
-        + following.reduce((sum, item) => sum + (widthFor(item) ?? 160), 0) };
-    }
-    return undefined;
-  };
-  const pinClass = (column) => column.pinned === 'left' ? 'dt-pinned-left'
-    : column.pinned === 'right' ? 'dt-pinned-right' : undefined;
   const showSearch = searchable || controlledSearch !== undefined;
   const showImageViewControl = allowImageViewChange && hasImageColumns;
   const showColumnControl = allowColumnCustomization && customizableColumns.length > 0;
   const showLayoutControl = !editable && Boolean(galleryImageColumn) && allowLayoutChange;
-  const orderReadOnly = controlledColumnOrder !== undefined && !onColumnOrderChange;
-  const visibilityReadOnly = controlledColumnVisibility !== undefined && !onColumnVisibilityChange;
-  const widthsReadOnly = controlledColumnWidths !== undefined && !onColumnWidthsChange;
   const showPagination = paginationEnabled || controlledPagination !== undefined;
   const showExport = Boolean(csvExport);
   const showViewMenu = Boolean(viewsKey) || linksEnabled;
@@ -228,7 +184,7 @@ export function DataTable({
 
   const currentView = { search: search ?? '', filters: filters ?? {}, sort: sort ?? null,
     columnOrder, columnVisibility, columnWidths, layout, imageView };
-  const emitView = (patch) => {
+  emitViewRef.current = (patch) => {
     if (viewBatch.current) Object.assign(viewBatch.current, patch);
     else onViewChange?.({ ...currentView, ...patch });
   };
@@ -285,94 +241,6 @@ export function DataTable({
   const openImage = (value, row, column, id) => {
     if (column.onImageClick) column.onImageClick(value, row);
     else setImagePreview({ field: column.field, rowId: id });
-  };
-  const commitColumns = (patch) => {
-    const next = { order: columnOrder, visibility: columnVisibility, widths: columnWidths, ...patch };
-    setStoredColumns((current) => ({ ...current, key: columnPreferencesKey,
-      ...(patch.order && controlledColumnOrder === undefined ? { order: patch.order } : {}),
-      ...(patch.visibility && controlledColumnVisibility === undefined ? { visibility: patch.visibility } : {}),
-      ...(patch.widths && controlledColumnWidths === undefined ? { widths: patch.widths } : {}) }));
-    if (patch.order) onColumnOrderChange?.(patch.order);
-    if (patch.visibility) onColumnVisibilityChange?.(patch.visibility);
-    if (patch.widths) onColumnWidthsChange?.(patch.widths);
-    saveColumnPreferences(columnPreferencesKey, next.order, next.visibility, next.widths);
-    emitView({ ...(patch.order ? { columnOrder: patch.order } : {}),
-      ...(patch.visibility ? { columnVisibility: patch.visibility } : {}),
-      ...(patch.widths ? { columnWidths: patch.widths } : {}) });
-  };
-  const changeColumnOrder = (next) => commitColumns({ order: next });
-  const changeColumnVisibility = (next) => commitColumns({ visibility: next });
-  const changeColumnWidth = (field, width) => commitColumns({ widths: { ...columnWidths, [field]: width } });
-  const widthFor = (column) => {
-    const value = dragWidths[column.field] ?? columnWidths[column.field] ?? column.width;
-    return Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : undefined;
-  };
-  const clampWidth = (column, value) => Math.max(column.minWidth ?? 80,
-    Math.min(column.maxWidth ?? 800, Math.round(value)));
-  const startResize = (event, column) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    resizeCleanup.current?.();
-    const startX = event.clientX;
-    const startWidth = event.currentTarget.parentElement.getBoundingClientRect().width;
-    let nextWidth = clampWidth(column, startWidth);
-    const move = (pointer) => {
-      nextWidth = clampWidth(column, startWidth + pointer.clientX - startX);
-      setDragWidths((current) => ({ ...current, [column.field]: nextWidth }));
-    };
-    const finish = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', finish);
-      window.removeEventListener('pointercancel', cancel);
-      resizeCleanup.current = null;
-      setDragWidths((current) => { const next = { ...current }; delete next[column.field]; return next; });
-      changeColumnWidth(column.field, nextWidth);
-    };
-    const cancel = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', finish);
-      window.removeEventListener('pointercancel', cancel);
-      resizeCleanup.current = null;
-      setDragWidths((current) => { const next = { ...current }; delete next[column.field]; return next; });
-    };
-    resizeCleanup.current = cancel;
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', finish);
-    window.addEventListener('pointercancel', cancel);
-  };
-  const moveColumn = (field, direction) => {
-    const visibleOrder = customizableColumns.map((column) => column.field);
-    const position = visibleOrder.indexOf(field);
-    const neighbor = visibleOrder[position + direction];
-    if (!neighbor
-      || columnByField.get(field)?.pinned !== columnByField.get(neighbor)?.pinned
-      || columnByField.get(field)?.reorderable === false
-      || columnByField.get(neighbor)?.reorderable === false) return;
-    const next = [...columnOrder];
-    const index = next.indexOf(field);
-    const neighborIndex = next.indexOf(neighbor);
-    [next[index], next[neighborIndex]] = [next[neighborIndex], next[index]];
-    changeColumnOrder(next);
-  };
-  const toggleColumn = (field, visible) => {
-    if (columnByField.get(field)?.hideable === false
-      || (!visible && preferenceVisibleFields.length <= 1)) return;
-    changeColumnVisibility({ ...columnVisibility, [field]: visible });
-  };
-  const resetColumns = () => {
-    const order = normalizeColumnOrder(columnDefaults.order, columns);
-    const nextOrder = orderReadOnly ? columnOrder : order;
-    const nextVisibility = visibilityReadOnly ? columnVisibility : columnDefaults.visibility;
-    const nextWidths = widthsReadOnly ? columnWidths : columnDefaults.widths;
-    setStoredColumns((current) => ({ ...current, key: columnPreferencesKey,
-      order: controlledColumnOrder === undefined ? nextOrder : current.order,
-      visibility: controlledColumnVisibility === undefined ? nextVisibility : current.visibility,
-      widths: controlledColumnWidths === undefined ? nextWidths : current.widths }));
-    if (!orderReadOnly) onColumnOrderChange?.(nextOrder);
-    if (!visibilityReadOnly) onColumnVisibilityChange?.(nextVisibility);
-    if (!widthsReadOnly) onColumnWidthsChange?.(nextWidths);
-    saveColumnPreferences(columnPreferencesKey, nextOrder, nextVisibility, nextWidths);
-    emitView({ columnOrder: nextOrder, columnVisibility: nextVisibility, columnWidths: nextWidths });
   };
   const viewReadOnly = {
     search: controlledSearch !== undefined && !onSearchChange,
