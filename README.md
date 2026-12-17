@@ -211,7 +211,26 @@ La casilla del encabezado selecciona o deselecciona **la página visible**. Los 
 
 ## Datos del servidor
 
-Puedes controlar `sort`, `search`, `filters` y `pagination` desde React. Las opciones `manualSorting`, `manualFiltering` y `manualPagination` evitan que la librería vuelva a procesar filas que ya preparó el servidor. Usa `rowCount` para el total remoto.
+La forma más simple es `loadRows`: una función que recibe la búsqueda, los filtros, el orden y la página, y devuelve `{ rows, total }`.
+
+```jsx
+<Table
+  columns={[{ field: 'name', headerName: 'Nombre', sortable: true, filterable: true }]}
+  searchable
+  refreshKey={version}
+  loadRows={async ({ search, filters, sort, pageIndex, pageSize }, { signal }) => {
+    const params = new URLSearchParams({ page: String(pageIndex + 1), pageSize: String(pageSize),
+      search, name: filters.name ?? '', sortField: sort?.field ?? '', sortDirection: sort?.direction ?? '' });
+    const response = await fetch(`/api/people?${params}`, { signal });
+    if (!response.ok) throw new Error('No se pudieron cargar las personas');
+    return response.json(); // { rows, total }
+  }}
+/>
+```
+
+Con `loadRows` la tabla activa la paginación y deja la búsqueda, los filtros y el orden al servidor. Mientras alguien escribe en la búsqueda espera 300 ms antes de consultar; cualquier otro cambio consulta al momento. Cada consulta nueva cancela la anterior mediante `signal` y descarta respuestas que lleguen tarde. La primera carga muestra el mensaje de carga; las siguientes mantienen las filas visibles, atenuadas y con `aria-busy`. Si `loadRows` falla, aparece el mensaje del error con un botón **Reintentar** (`labels.retry`). Cambia `refreshKey` para volver a consultar, por ejemplo después de crear o borrar algo; en `TableEdit`, un `onSave` correcto vuelve a consultar la página. Con `csvExport` y sin `onExport`, el alcance `filtered` pide todas las filas filtradas a `loadRows`. Las vistas guardadas y los enlaces compartidos llegan directamente a la consulta. Si además pasas `rows`, se ignora.
+
+Si prefieres manejar tú el estado, puedes controlar `sort`, `search`, `filters` y `pagination` desde React. Las opciones `manualSorting`, `manualFiltering` y `manualPagination` evitan que la librería vuelva a procesar filas que ya preparó el servidor. Usa `rowCount` para el total remoto.
 
 ```jsx
 function RemotePeople() {
@@ -367,6 +386,7 @@ Los enlaces de vistas compartidas y las vistas guardadas rechazan datos malforma
 | `selectable`, `selectedRowIds`, `onSelectionChange` | `boolean`, IDs, función | Selección opcional/controlada. |
 | `defaultImageView`, `imageView`, `onImageViewChange` | vista, vista, función | Vista de fotos inicial o controlada. |
 | `allowImageViewChange` | `boolean` | Muestra el selector de vista a quien usa la tabla. |
+| `loadRows`, `refreshKey` | función, cualquier valor | Carga cada página desde tu API con cancelación, espera al escribir y reintento. |
 | `defaultLayout`, `layout`, `onLayoutChange` | `'table' \| 'gallery'`, vista, función | Presentación inicial o controlada de `Table`. |
 | `allowLayoutChange`, `layoutPreferencesKey` | `boolean`, `string` | Permite alternar vistas y recordar la elección. |
 | `gallery` | `TableGalleryOptions` | Campos, proporción, tamaño y contenido adicional de las tarjetas. |
