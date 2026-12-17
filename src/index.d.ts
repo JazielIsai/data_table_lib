@@ -143,6 +143,8 @@ export interface TableLabels {
   imageClose?: string;
   /** Position in the photo viewer, e.g. "3 de 12". */
   imageCounter?: (current: number, total: number) => string;
+  retry?: string;
+  loadError?: string;
   columns?: string;
   resetColumns?: string;
   moveColumnUp?: (header: string) => string;
@@ -182,6 +184,19 @@ export interface TableView {
   columnWidths?: Record<string, number>;
   layout?: TableLayout;
   imageView?: TableImageView;
+}
+/** What `loadRows` receives: the table's current search, filters, sort and page. */
+export interface TableRowsQuery {
+  search: string;
+  filters: Record<string, string>;
+  sort: TableSort | null;
+  pageIndex: number;
+  pageSize: number;
+}
+export interface TableRowsResult<Row extends TableRow = TableRow> {
+  rows: Row[];
+  /** Rows matching the query on every page. Defaults to rows.length. */
+  total?: number;
 }
 export interface TableSavedView { id: string; name: string; view: TableView; createdAt: string }
 export interface TableCsvExport<Row extends TableRow = TableRow> {
@@ -236,6 +251,14 @@ interface BaseProps<Row extends TableRow> {
   manualFiltering?: boolean;
   manualPagination?: boolean;
   rowCount?: number;
+  /**
+   * Loads each page from your API. The table handles pagination, debounced search,
+   * cancellation (via `signal`), loading and retry; `rows`, `rowCount` and `manual*` are not needed.
+   */
+  loadRows?: (query: TableRowsQuery, options: { signal: AbortSignal })
+    => TableRowsResult<Row> | Promise<TableRowsResult<Row>>;
+  /** Change it to load the current page again, e.g. after creating or deleting a row. */
+  refreshKey?: unknown;
   selectable?: boolean;
   selectedRowIds?: Array<string | number>;
   onSelectionChange?: (ids: Array<string | number>, loadedRows: Row[]) => void;
