@@ -23,6 +23,12 @@ const columns: TableColumn<Person>[] = [
 const sort: TableSort = { field: 'name', direction: 'asc' };
 
 export const examples = <>
+  <Table columns={columns} refreshKey={1}
+    loadRows={async ({ search, filters, sort, pageIndex, pageSize }, { signal }) => {
+      void signal; void filters; void sort;
+      return { rows: people.filter((row) => row.name.includes(search)).slice(pageIndex, pageSize),
+        total: people.length };
+    }} />
   <Table columns={columns} rows={people} locale="en"
     labels={{ range: (first, last, total) => `${first}-${last} / ${total}`,
       imageAlt: (name) => `Photo of ${name}`,

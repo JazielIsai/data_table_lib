@@ -1101,3 +1101,144 @@ test('photo viewer stays on the same photo when rows are reloaded', () => withDi
   assert.ok(within(dialog).getByRole('img', { name: 'Foto 2' }));
   assert.ok(within(dialog).getByText('2 de 3'));
 }));
+
+const people = Array.from({ length: 25 }, (_, index) => ({ id: index + 1, name: `Persona ${index + 1}`,
+  team: index % 2 ? 'Diseño' : 'Producto' }));
+const remoteApi = () => {
+  const calls = [];
+  const loadRows = async (query, { signal }) => {
+    calls.push({ query, signal });
+    const matching = people.filter((row) => row.name.includes(query.search)
+      && row.team.includes(query.filters.team ?? ''));
+    return { rows: matching.slice(query.pageIndex * query.pageSize,
+      (query.pageIndex + 1) * query.pageSize), total: matching.length };
+  };
+  return { calls, loadRows };
+};
+const remoteColumns = [{ field: 'name', headerName: 'Nombre', sortable: true },
+  { field: 'team', headerName: 'Equipo', filterable: true }];
+
+test('loadRows loads each page and handles pagination, sorting and filters', async () => {
+  const api = remoteApi();
+  render(h(Table, { columns: remoteColumns, loadRows: api.loadRows }));
+  assert.ok(screen.getByText('Cargando…'), 'first load shows the loading message');
+  await screen.findByText('Persona 1');
+  assert.ok(screen.getByText('1–10 de 25'));
+  assert.deepEqual(api.calls[0].query, { search: '', filters: {}, sort: null, pageIndex: 0, pageSize: 10 });
+  fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+  await screen.findByText('Persona 11');
+  assert.ok(!screen.queryByText('Persona 1'), 'shows only the page the API returned');
+  fireEvent.click(screen.getByRole('button', { name: /Nombre/ }));
+  await waitFor(() => assert.deepEqual(api.calls.at(-1).query.sort, { field: 'name', direction: 'asc' }));
+  assert.equal(api.calls.at(-1).query.pageIndex, 0, 'sorting goes back to the first page');
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Filtrar Equipo' }), { target: { value: 'Dis' } });
+  await waitFor(() => assert.deepEqual(api.calls.at(-1).query.filters, { team: 'Dis' }));
+  await screen.findByText('1–10 de 12');
+});
+
+test('loadRows waits while typing and ignores answers that arrive late', async () => {
+  const calls = [];
+  const pending = [];
+  const loadRows = (query, { signal }) => new Promise((resolve) => {
+    calls.push({ query, signal });
+    pending.push(() => resolve({ rows: [{ id: query.search || 'todo', name: `Resultado:${query.search}` }], total: 1 }));
+  });
+  render(h(Table, { columns: remoteColumns, loadRows, searchable: true }));
+  await waitFor(() => assert.equal(calls.length, 1));
+  pending[0]();
+  await screen.findByText('Resultado:');
+  const box = screen.getByRole('searchbox', { name: 'Buscar en la tabla' });
+  fireEvent.change(box, { target: { value: 'a' } });
+  fireEvent.change(box, { target: { value: 'an' } });
+  fireEvent.change(box, { target: { value: 'ana' } });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(calls.length, 1, 'no request while typing');
+  await waitFor(() => assert.equal(calls.length, 2), { timeout: 1000 });
+  assert.equal(calls[1].query.search, 'ana');
+  fireEvent.change(box, { target: { value: 'luis' } });
+  await waitFor(() => assert.equal(calls.length, 3), { timeout: 1000 });
+  assert.equal(calls[1].signal.aborted, true, 'the previous request is cancelled');
+  pending[2]();
+  await screen.findByText('Resultado:luis');
+  pending[1]();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.ok(screen.getByText('Resultado:luis'), 'a late answer does not replace the newer one');
+  assert.ok(!screen.queryByText('Resultado:ana'));
+});
+
+test('loadRows keeps rows while refreshing, offers retry on errors and reloads on refreshKey', async () => {
+  let fail = false;
+  let release = null;
+  const calls = [];
+  const loadRows = async (query) => {
+    calls.push(query);
+    if (release) await new Promise((resolve) => { const done = release; release = () => { done(); resolve(); }; });
+    if (fail) throw new Error('Servidor caído');
+    return { rows: people.slice(0, 2), total: 2 };
+  };
+  const { container, rerender } = render(h(Table, { columns: remoteColumns, loadRows, refreshKey: 1 }));
+  await screen.findByText('Persona 1');
+  release = () => {};
+  rerender(h(Table, { columns: remoteColumns, loadRows, refreshKey: 2 }));
+  await waitFor(() => assert.equal(calls.length, 2));
+  assert.ok(screen.getByText('Persona 1'), 'rows stay visible while refreshing');
+  assert.match(container.firstChild.className, /dt-refreshing/);
+  assert.equal(screen.getByRole('table').getAttribute('aria-busy'), 'true');
+  release();
+  release = null;
+  await waitFor(() => assert.doesNotMatch(container.firstChild.className, /dt-refreshing/));
+  fail = true;
+  rerender(h(Table, { columns: remoteColumns, loadRows, refreshKey: 3 }));
+  const alert = await screen.findByRole('alert');
+  assert.match(alert.textContent, /Servidor caído/);
+  fail = false;
+  fireEvent.click(within(alert).getByRole('button', { name: 'Reintentar' }));
+  await waitFor(() => assert.ok(!screen.queryByRole('alert')));
+  assert.equal(calls.length, 4);
+});
+
+test('loadRows exports every filtered row and reloads after a save', async () => {
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  const originalClick = dom.window.HTMLAnchorElement.prototype.click;
+  let clicks = 0;
+  URL.createObjectURL = () => 'blob:csv-test';
+  URL.revokeObjectURL = () => {};
+  dom.window.HTMLAnchorElement.prototype.click = function () { clicks += 1; };
+  try {
+    const api = remoteApi();
+    render(h(Table, { columns: remoteColumns, loadRows: api.loadRows, csvExport: {} }));
+    await screen.findByText('Persona 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
+    await waitFor(() => assert.equal(clicks, 1));
+    assert.deepEqual(api.calls.at(-1).query, { search: '', filters: {}, sort: null, pageIndex: 0, pageSize: 25 });
+  } finally {
+    URL.createObjectURL = originalCreate;
+    URL.revokeObjectURL = originalRevoke;
+    dom.window.HTMLAnchorElement.prototype.click = originalClick;
+  }
+  cleanup();
+  const api = remoteApi();
+  const saved = [];
+  render(h(TableEdit, { columns: [{ field: 'name', headerName: 'Nombre', type: 'text' }], loadRows: api.loadRows,
+    editMode: 'save', onSave: async (draft) => { saved.push(draft.name); } }));
+  await screen.findByDisplayValue('Persona 1');
+  fireEvent.change(screen.getAllByRole('textbox', { name: 'Nombre' })[0], { target: { value: 'Ana' } });
+  const before = api.calls.length;
+  fireEvent.click(screen.getAllByRole('button', { name: 'Guardar' })[0]);
+  await waitFor(() => assert.equal(api.calls.length, before + 1));
+  assert.deepEqual(saved, ['Ana']);
+});
+
+test('a shared link sends its search to loadRows on the first request', async () => {
+  window.history.replaceState(null, '', '/?view=' + encodeView({ search: 'Persona 2' }));
+  try {
+    const api = remoteApi();
+    render(h(Table, { columns: remoteColumns, loadRows: api.loadRows, searchable: true, shareableViews: true }));
+    await screen.findByText('Persona 2');
+    assert.equal(api.calls[0].query.search, 'Persona 2');
+    assert.equal(api.calls.length, 1);
+  } finally {
+    window.history.replaceState(null, '', '/');
+  }
+});

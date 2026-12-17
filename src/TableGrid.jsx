@@ -10,7 +10,8 @@ export function TableGrid({
   pinClass, pinStyle, pinActions, actionsHeader, filters, changeFilter,
   loadingMessage, emptyMessage, getRowId, imageView, openImage, errorPrefix,
   editable, saveMode, drafts, saving, validation, saveErrors, fileVersions, updateEdit,
-  saveRow, clearDraft, onSave, onCancel, saveLabel, cancelLabel, actionItems, legacyEditActions
+  saveRow, clearDraft, onSave, onCancel, saveLabel, cancelLabel, actionItems, legacyEditActions,
+  refreshing = false
 }) {
   return (
     <div className={`dt-scroll ${virtualEnabled ? 'dt-scroll-virtual' : ''}`}
@@ -20,7 +21,7 @@ export function TableGrid({
         style={fixedLayout ? { width: visibleColumns.reduce((sum, column) =>
           sum + (widthFor(column) ?? 160), (selectable ? 42 : 0) + (hasActions ? 160 : 0)),
           minWidth: 0 } : undefined}
-        aria-busy={loading} aria-rowcount={virtualEnabled ? pageRows.length + 1 : undefined}>
+        aria-busy={loading || refreshing} aria-rowcount={virtualEnabled ? pageRows.length + 1 : undefined}>
         {caption && <caption>{caption}</caption>}
         {fixedLayout && <colgroup>
           {selectable && <col style={{ width: 42 }} />}

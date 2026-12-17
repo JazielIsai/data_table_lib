@@ -12,6 +12,7 @@ import { localeLabels } from './locales.js';
 import { useRowEditing } from './useRowEditing.js';
 import { useCsvExport } from './useCsvExport.js';
 import { useVirtualRows } from './useVirtualRows.js';
+import { useRemoteRows } from './useRemoteRows.js';
 import { TableToolbar } from './TableToolbar.jsx';
 import { TableGrid } from './TableGrid.jsx';
 import { TablePagination } from './TablePagination.jsx';
@@ -20,15 +21,16 @@ const defaultId = (row, index) => row?.id ?? index;
 const initialPage = { pageIndex: 0, pageSize: 10 };
 
 export function DataTable({
-  columns = [], rows = [], actions = [], bulkActions = [], caption, editable = false,
+  columns = [], rows: suppliedRows = [], actions = [], bulkActions = [], caption, editable = false,
   legacyEditActions = false, getRowId = defaultId,
   actionsHeader: customActionsHeader, emptyMessage: customEmptyMessage, className = '',
   sortable = false, sort: controlledSort, onSortChange,
   searchable = false, search: controlledSearch, onSearchChange,
   searchPlaceholder: customSearchPlaceholder, filters: controlledFilters, onFiltersChange,
-  paginationEnabled = false, pagination: controlledPagination, onPaginationChange,
+  paginationEnabled: paginationProp = false, pagination: controlledPagination, onPaginationChange,
   virtualization = false,
-  manualSorting = false, manualFiltering = false, manualPagination = false, rowCount,
+  manualSorting: manualSortingProp = false, manualFiltering: manualFilteringProp = false,
+  manualPagination: manualPaginationProp = false, rowCount: rowCountProp, loadRows, refreshKey,
   selectable = false, selectedRowIds: controlledSelected, onSelectionChange,
   defaultImageView = 'thumbnail', imageView: controlledImageView,
   onImageViewChange, allowImageViewChange = false,
@@ -44,7 +46,7 @@ export function DataTable({
   allowLayoutChange = false, layoutPreferencesKey, gallery = {},
   view: controlledView, defaultView, onViewChange, viewsKey,
   shareableViews = false, syncViewToUrl = false,
-  loading = false, error, loadingMessage: customLoadingMessage,
+  loading: loadingProp = false, error, loadingMessage: customLoadingMessage,
   editMode = 'immediate', onSave, onCancel,
   previousLabel: customPreviousLabel, nextLabel: customNextLabel,
   saveLabel: customSaveLabel, cancelLabel: customCancelLabel,
@@ -103,10 +105,23 @@ export function DataTable({
   const selected = controlledSelected !== undefined ? controlledSelected : localSelected;
   const imageView = controlledImageView ?? fromView('imageView', localImageView);
   const requestedLayout = controlledLayout ?? fromView('layout', localLayout);
+  // With loadRows the table asks for each page itself and treats the answer as final.
+  const remote = useRemoteRows({ loadRows, refreshKey, search, filters, sort, words,
+    pageIndex: Math.max(0, Number(pagination.pageIndex) || 0),
+    pageSize: Math.max(1, Number(pagination.pageSize) || 10) });
+  const rows = remote.enabled ? remote.rows : suppliedRows;
+  const rowCount = remote.enabled ? remote.total : rowCountProp;
+  const manualSorting = manualSortingProp || remote.enabled;
+  const manualFiltering = manualFilteringProp || remote.enabled;
+  const manualPagination = manualPaginationProp || remote.enabled;
+  const paginationEnabled = paginationProp || remote.enabled;
+  const loading = loadingProp || remote.loading;
   const saveMode = editable && editMode === 'save';
   const { exporting, exportError, runExport } = useCsvExport({ csvExport, words });
   const { drafts, validation, saving, saveErrors, fileVersions, updateEdit, clearDraft, saveRow } =
-    useRowEditing({ columns, saveMode, onSave });
+    useRowEditing({ columns, saveMode, onSave: onSave && remote.enabled
+      ? async (draft, originalRow) => { await onSave(draft, originalRow); remote.retry(); }
+      : onSave });
   const actionItems = Array.isArray(actions) ? actions : [];
   const bulkActionItems = Array.isArray(bulkActions) ? bulkActions : [];
   const hasActions = actionItems.length > 0 || saveMode;
@@ -244,7 +259,9 @@ export function DataTable({
       scope,
       rows: scope === 'selected'
         ? processedRows.filter((row, index) => selectedSet.has(String(getRowId(row, index))))
-        : scope === 'page' ? pageRows : processedRows,
+        : scope === 'page' ? pageRows
+        // Remote tables only hold one page; export asks for every filtered row.
+        : remote.enabled && !csvExport.onExport ? remote.fetchAll : processedRows,
       columns: visibleColumns.filter((column) => column.type !== 'button'),
       context: { selectedIds: selected, search, filters, sort,
         pagination: { pageIndex, pageSize }, rowCount: total }
@@ -273,7 +290,8 @@ export function DataTable({
   });
 
   return (
-    <div className={`dt-container ${className}`.trim()} lang={activeLocale}>
+    <div className={`dt-container ${remote.refreshing ? 'dt-refreshing' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
+      lang={activeLocale}>
       {(showSearch || showImageViewControl || showColumnControl || showLayoutControl || showExport || showViewMenu) && <TableToolbar {...{
         words, searchPlaceholder, search, changeSearch, showSearch, showLayoutControl,
         layout, controlledLayout, onLayoutChange, changeLayout, showImageViewControl, imageView,
@@ -284,6 +302,10 @@ export function DataTable({
         exporting, csvExport, selected
       }} />}
       {error && <div className="dt-message dt-error" role="alert">{error}</div>}
+      {remote.error && <div className="dt-message dt-error dt-message-action" role="alert">
+        <span>{remote.error}</span>
+        <button type="button" className="dt-button" onClick={remote.retry}>{words.retry}</button>
+      </div>}
       {exportError && <div className="dt-message dt-error" role="alert">{exportError}</div>}
       {selectable && selected.length > 0 && bulkActionItems.length > 0 &&
         <div className="dt-bulk-bar" role="toolbar" aria-label={words.bulkActions}>
@@ -324,6 +346,7 @@ export function DataTable({
         onImageOpen={(value, row, id) => openImage(value, row, galleryImageColumn, id)}
         loading={loading} loadingMessage={loadingMessage} emptyMessage={emptyMessage}
         scrollResetKey={JSON.stringify([search, filters, sort, pageIndex, pageSize])}
+        refreshing={remote.refreshing}
         labels={words} />}
       {layout === 'table' && <TableGrid {...{
         virtualEnabled, scrollRef, virtualHeight, fixedLayout, visibleColumns, widthFor,
@@ -335,7 +358,8 @@ export function DataTable({
         loadingMessage, emptyMessage, getRowId, imageView, openImage, errorPrefix,
         editable, saveMode, drafts, saving, validation, saveErrors,
         fileVersions, updateEdit, saveRow, clearDraft, onSave, onCancel,
-        saveLabel, cancelLabel, actionItems, legacyEditActions
+        saveLabel, cancelLabel, actionItems, legacyEditActions,
+        refreshing: remote.refreshing
       }} />}
       {showPagination && <TablePagination {...{ words, total, pageIndex, pageSize, maxPage, loading,
         changePage, previousLabel, nextLabel }} />}

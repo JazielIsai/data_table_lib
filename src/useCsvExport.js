@@ -11,6 +11,7 @@ export function useCsvExport({ csvExport, words }) {
     setExportError('');
     setExporting(true);
     try {
+      rows = typeof rows === 'function' ? await rows() : rows;
       if (csvExport.onExport) {
         const result = await csvExport.onExport(rows, { scope, columns, ...context });
         if (result instanceof Blob) downloadBlob(result, csvExport.filename);

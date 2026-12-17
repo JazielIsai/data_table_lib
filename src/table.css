@@ -112,6 +112,8 @@
 .dt-gallery-details { margin-top: 8px; color: var(--dt-secondary); font-size: 12px; }
 .dt-gallery-content .dt-actions { margin-top: 12px; }
 .dt-gallery-empty { color: var(--dt-secondary); }
+.dt-message-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dt-refreshing .dt-table tbody, .dt-refreshing .dt-gallery-grid { opacity: .55; transition: opacity .15s ease-out; }
 .dt-bulk-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--dt-separator); background: color-mix(in srgb, var(--dt-accent) 8%, var(--dt-surface)); }
 .dt-bulk-bar strong { font-weight: 600; }
 .dt-image, .dt-image-placeholder { display: inline-flex; align-items: center; justify-content: center; flex: none; border: 1px solid var(--dt-separator); background: var(--dt-surface-hover); color: var(--dt-secondary); vertical-align: middle; font-size: 11px; text-align: center; }
@@ -230,4 +232,5 @@
   .dt-button:active { transform: none; }
   .dt-boolean-switch input, .dt-boolean-switch input::before { transition: none; }
   .dt-image-loading, .dt-image-loaded { animation: none; }
+  .dt-refreshing .dt-table tbody, .dt-refreshing .dt-gallery-grid { transition: none; }
 }

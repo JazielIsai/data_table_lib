@@ -6,7 +6,7 @@ export function GalleryView({ caption, rows, imageColumn, titleField, descriptio
   sortColumns, filterColumns, sort, filters, onSortField, onSortDirection, onFilter,
   sortReadOnly, filterReadOnly,
   onTogglePage, selectedPageCount, gallery, loading, loadingMessage, emptyMessage, labels,
-  scrollResetKey }) {
+  scrollResetKey, refreshing = false }) {
   const title = typeof caption === 'string' ? caption : labels.gallery;
   const aspectRatio = ['auto', 'square', 'landscape', 'portrait'].includes(gallery.aspectRatio)
     ? gallery.aspectRatio : 'auto';
@@ -14,7 +14,7 @@ export function GalleryView({ caption, rows, imageColumn, titleField, descriptio
   const hasControls = sortColumns.length > 0 || filterColumns.length > 0 || selectable;
   const virtual = useVirtualGallery({ options: gallery.virtualization, rows, scrollResetKey });
 
-  return <section className="dt-gallery" aria-label={title} aria-busy={loading}>
+  return <section className="dt-gallery" aria-label={title} aria-busy={loading || refreshing}>
     {caption && <div className="dt-gallery-heading">{caption}</div>}
     {hasControls && <div className="dt-gallery-controls">
       {sortColumns.length > 0 && <div className="dt-gallery-sort">
