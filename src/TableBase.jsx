@@ -160,14 +160,13 @@ export function DataTable({
   const { virtualEnabled, virtualHeight, renderedRows, topSpacer, bottomSpacer, measureElement } =
     useVirtualRows({ virtualization, layout, pageRows, getRowId, scrollRef,
       resetKeys: [search, JSON.stringify(filters ?? {}), sort?.field, sort?.direction, pageIndex, pageSize] });
+  // The viewer walks every filtered row, not only the current page.
   const previewColumn = imagePreview && columnByField.get(imagePreview.field);
-  const previewEntries = previewColumn ? pageRows.map((row, index) => ({
-    ...imageDetails(row?.[previewColumn.field], row, previewColumn, words),
-    rowId: getRowId(row, index)
+  const previewEntries = previewColumn ? processedRows.map((row) => ({
+    ...imageDetails(row?.[previewColumn.field], row, previewColumn, words), row
   })).filter((entry) => entry.source) : [];
-  const previewIndex = previewEntries.findIndex((entry) =>
-    String(entry.rowId) === String(imagePreview?.rowId));
-  const previewEntry = previewEntries[previewIndex] ?? null;
+  const previewIndex = previewEntries.findIndex((entry) => entry.row === imagePreview?.row);
+  const showPreviewAt = (index) => setImagePreview({ ...imagePreview, row: previewEntries[index].row });
   const selectedSet = new Set(selected.map(String));
   const pageIds = pageRows.map((row, index) => getRowId(row, index));
   const selectedPageCount = pageIds.filter((id) => selectedSet.has(String(id))).length;
@@ -226,7 +225,12 @@ export function DataTable({
   };
   const openImage = (value, row, column, id) => {
     if (column.onImageClick) column.onImageClick(value, row);
-    else setImagePreview({ field: column.field, rowId: id });
+    else {
+      // Edited cells pass their draft; the viewer needs the loaded row.
+      const target = processedRows.includes(row) ? row
+        : pageRows.find((item, index) => String(getRowId(item, index)) === String(id));
+      setImagePreview({ field: column.field, row: target });
+    }
   };
   const exportCsv = () => {
     const scope = csvExport.scope ?? 'filtered';
@@ -328,10 +332,7 @@ export function DataTable({
       }} />}
       {showPagination && <TablePagination {...{ words, total, pageIndex, pageSize, maxPage, loading,
         changePage, previousLabel, nextLabel }} />}
-      <ImagePreview entry={previewEntry} previous={previewEntries[previewIndex - 1]}
-        next={previewEntries[previewIndex + 1]}
-        onPrevious={() => setImagePreview({ ...imagePreview, rowId: previewEntries[previewIndex - 1].rowId })}
-        onNext={() => setImagePreview({ ...imagePreview, rowId: previewEntries[previewIndex + 1].rowId })}
+      <ImagePreview entries={previewEntries} index={previewIndex} onMove={showPreviewAt}
         onClose={() => setImagePreview(null)} labels={words} />
     </div>
   );

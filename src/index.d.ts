@@ -132,6 +132,8 @@ export interface TableLabels {
   imagePrevious?: string;
   imageNext?: string;
   imageClose?: string;
+  /** Position in the photo viewer, e.g. "3 de 12". */
+  imageCounter?: (current: number, total: number) => string;
   columns?: string;
   resetColumns?: string;
   moveColumnUp?: (header: string) => string;

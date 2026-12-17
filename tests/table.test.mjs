@@ -970,3 +970,80 @@ test('a link only reports the fields it carries', () => {
   assert.deepEqual(calls, ['search']);
   window.history.replaceState(null, '', '/');
 });
+
+const withDialog = (run) => {
+  const prototype = window.HTMLDialogElement.prototype;
+  const originalShow = prototype.showModal;
+  const originalClose = prototype.close;
+  prototype.showModal = function () { this.open = true; };
+  prototype.close = function () { this.open = false; this.dispatchEvent(new window.Event('close')); };
+  try { run(); } finally {
+    prototype.showModal = originalShow;
+    prototype.close = originalClose;
+  }
+};
+
+test('photos show a loading state, fade in once loaded and skip it when cached', () => {
+  const columns = [{ field: 'photo', type: 'image' }];
+  const rows = [{ id: 1, photo: { src: '/ana.jpg', alt: 'Ana' } }];
+  const { rerender } = render(h(Table, { columns, rows }));
+  const image = screen.getByRole('img', { name: 'Ana' });
+  assert.match(image.className, /dt-image-loading/);
+  fireEvent.load(image);
+  assert.match(image.className, /dt-image-loaded/);
+  assert.doesNotMatch(image.className, /dt-image-loading/);
+  rerender(h(Table, { columns, rows: [{ id: 1, photo: { src: '/luis.jpg', alt: 'Ana' } }] }));
+  assert.match(screen.getByRole('img', { name: 'Ana' }).className, /dt-image-loading/,
+    'a new source starts loading again');
+  cleanup();
+  const complete = Object.getOwnPropertyDescriptor(window.HTMLImageElement.prototype, 'complete');
+  const natural = Object.getOwnPropertyDescriptor(window.HTMLImageElement.prototype, 'naturalWidth');
+  Object.defineProperty(window.HTMLImageElement.prototype, 'complete', { get: () => true, configurable: true });
+  Object.defineProperty(window.HTMLImageElement.prototype, 'naturalWidth', { get: () => 512, configurable: true });
+  try {
+    render(h(Table, { columns, rows }));
+    const cached = screen.getByRole('img', { name: 'Ana' });
+    assert.doesNotMatch(cached.className, /dt-image-load/);
+    fireEvent.load(cached);
+    assert.doesNotMatch(cached.className, /dt-image-loaded/, 'cached photos do not fade');
+  } finally {
+    if (complete) Object.defineProperty(window.HTMLImageElement.prototype, 'complete', complete);
+    else delete window.HTMLImageElement.prototype.complete;
+    if (natural) Object.defineProperty(window.HTMLImageElement.prototype, 'naturalWidth', natural);
+    else delete window.HTMLImageElement.prototype.naturalWidth;
+  }
+});
+
+test('photo viewer walks every filtered row with arrow keys and a counter', () => withDialog(() => {
+  const rows = Array.from({ length: 12 }, (_, index) => ({ name: `P${index + 1}`,
+    team: index % 2 ? 'B' : 'A', photo: index === 4 ? null : { src: `/p${index + 1}.jpg`, alt: `Foto P${index + 1}` } }));
+  render(h(Table, { rows, paginationEnabled: true, pagination: { pageIndex: 0, pageSize: 2 },
+    columns: [{ field: 'photo', type: 'image', previewable: true }, { field: 'name' },
+      { field: 'team', filterable: true }] }));
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Filtrar team' }), { target: { value: 'A' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Ampliar Foto P3' }));
+  const dialog = screen.getByRole('dialog');
+  assert.ok(within(dialog).getByRole('img', { name: 'Foto P3' }));
+  assert.equal(within(dialog).getByText('2 de 5').getAttribute('aria-live'), 'polite',
+    'rows without a photo are skipped and rows on other pages are counted');
+  fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+  assert.ok(within(dialog).getByRole('img', { name: 'Foto P7' }), 'moves past the current page');
+  assert.ok(within(dialog).getByText('3 de 5'));
+  fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
+  fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
+  assert.ok(within(dialog).getByRole('img', { name: 'Foto P1' }));
+  assert.ok(within(dialog).getByRole('button', { name: 'Anterior foto' }).disabled);
+  fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
+  assert.ok(within(dialog).getByText('1 de 5'), 'stops at the first photo');
+  assert.ok(screen.getByRole('button', { name: 'Ampliar Foto P1' }), 'the table page stays put');
+}));
+
+test('photo viewer works for rows without ids and labels the counter by locale', () => withDialog(() => {
+  const rows = [{ photo: { src: '/a.jpg', alt: 'A' } }, { photo: { src: '/b.jpg', alt: 'B' } }];
+  render(h(Table, { rows, locale: 'en', columns: [{ field: 'photo', type: 'image', previewable: true }] }));
+  fireEvent.click(screen.getByRole('button', { name: 'Enlarge B' }));
+  const dialog = screen.getByRole('dialog');
+  assert.ok(within(dialog).getByText('2 of 2'));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Previous photo' }));
+  assert.ok(within(dialog).getByRole('img', { name: 'A' }));
+}));
