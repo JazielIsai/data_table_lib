@@ -1,15 +1,18 @@
 import { ImageCell } from './ImageCell.jsx';
+import { useVirtualGallery } from './useVirtualGallery.js';
 
 export function GalleryView({ caption, rows, imageColumn, titleField, descriptionField,
   getRowId, selectedSet, selectable, onSelect, actions, renderAction, onImageOpen,
   sortColumns, filterColumns, sort, filters, onSortField, onSortDirection, onFilter,
   sortReadOnly, filterReadOnly,
-  onTogglePage, selectedPageCount, gallery, loading, loadingMessage, emptyMessage, labels }) {
+  onTogglePage, selectedPageCount, gallery, loading, loadingMessage, emptyMessage, labels,
+  scrollResetKey }) {
   const title = typeof caption === 'string' ? caption : labels.gallery;
   const aspectRatio = ['auto', 'square', 'landscape', 'portrait'].includes(gallery.aspectRatio)
     ? gallery.aspectRatio : 'auto';
   const cardSize = gallery.cardSize === 'compact' ? 'compact' : 'comfortable';
   const hasControls = sortColumns.length > 0 || filterColumns.length > 0 || selectable;
+  const virtual = useVirtualGallery({ options: gallery.virtualization, rows, scrollResetKey });
 
   return <section className="dt-gallery" aria-label={title} aria-busy={loading}>
     {caption && <div className="dt-gallery-heading">{caption}</div>}
@@ -46,14 +49,19 @@ export function GalleryView({ caption, rows, imageColumn, titleField, descriptio
     </div>}
     {loading ? <div className="dt-message" role="status">{loadingMessage}</div>
       : rows.length === 0 ? <div className="dt-message dt-gallery-empty">{emptyMessage}</div>
-      : <ul className={`dt-gallery-grid dt-gallery-grid-${cardSize} dt-gallery-grid-${aspectRatio}`}>
-        {rows.map((row, index) => {
+      : <GalleryScroll virtual={virtual}>
+        <ul ref={virtual.listRef} style={virtual.listStyle}
+          className={`dt-gallery-grid dt-gallery-grid-${cardSize} dt-gallery-grid-${aspectRatio}${virtual.enabled ? ' dt-gallery-grid-virtual' : ''}`}>
+        {virtual.cards.map(({ row, index, measure }) => {
           const id = getRowId(row, index);
           const key = String(id);
           const value = row?.[imageColumn.field];
           const heading = row?.[titleField];
           const description = descriptionField ? row?.[descriptionField] : null;
-          return <li className="dt-gallery-item" key={key}>
+          return <li className="dt-gallery-item" key={key}
+            data-index={measure} ref={measure === undefined ? undefined : virtual.measureElement}
+            aria-setsize={virtual.enabled ? rows.length : undefined}
+            aria-posinset={virtual.enabled ? index + 1 : undefined}>
             <article className="dt-gallery-card" aria-label={String(heading ?? id)}>
               <div className={`dt-gallery-media dt-gallery-media-${aspectRatio}`}>
                 <ImageCell value={value} row={row} column={imageColumn} view="gallery"
@@ -80,6 +88,13 @@ export function GalleryView({ caption, rows, imageColumn, titleField, descriptio
             </article>
           </li>;
         })}
-      </ul>}
+        </ul>
+      </GalleryScroll>}
   </section>;
+}
+
+function GalleryScroll({ virtual, children }) {
+  if (!virtual.enabled) return children;
+  return <div className="dt-gallery-scroll" ref={virtual.scrollRef} tabIndex={0}
+    style={{ maxHeight: virtual.height }}>{children}</div>;
 }

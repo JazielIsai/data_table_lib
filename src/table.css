@@ -88,6 +88,9 @@
 .dt-gallery-grid-compact { grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: 12px; }
 .dt-gallery-grid-auto { align-items: start; }
 .dt-gallery-item { min-width: 0; }
+.dt-gallery-scroll { overflow: auto; overscroll-behavior: contain; }
+.dt-gallery-scroll:focus-visible { outline: 3px solid var(--dt-accent); outline-offset: -3px; }
+.dt-gallery-grid-virtual { align-items: stretch; }
 .dt-gallery-card { height: 100%; overflow: hidden; border: 1px solid var(--dt-separator); border-radius: 12px; background: var(--dt-surface); }
 .dt-gallery-grid-auto .dt-gallery-card { height: auto; }
 .dt-gallery-media { aspect-ratio: 4 / 3; overflow: hidden; background: var(--dt-surface-hover); }
@@ -128,7 +131,8 @@
 .dt-image-dialog-header { border-bottom: 1px solid var(--dt-separator); }
 .dt-image-dialog-header strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dt-image-dialog-header .dt-button { font-size: 22px; line-height: 1; }
-.dt-image-dialog > img { display: block; width: 100%; max-height: min(70vh, 640px); object-fit: contain; background: var(--dt-surface-hover); }
+.dt-image-dialog > img { display: block; width: 100%; height: auto; max-height: min(70vh, 640px); object-fit: contain; background: var(--dt-surface-hover); }
+.dt-image-dialog > img.dt-image-loading:not([height]) { min-height: 12rem; }
 .dt-image-dialog-actions { border-top: 1px solid var(--dt-separator); }
 .dt-image-counter { color: var(--dt-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
 .dt-column-controls { position: relative; margin-left: auto; }

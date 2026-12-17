@@ -162,11 +162,16 @@ export function DataTable({
       resetKeys: [search, JSON.stringify(filters ?? {}), sort?.field, sort?.direction, pageIndex, pageSize] });
   // The viewer walks every filtered row, not only the current page.
   const previewColumn = imagePreview && columnByField.get(imagePreview.field);
-  const previewEntries = previewColumn ? processedRows.map((row) => ({
-    ...imageDetails(row?.[previewColumn.field], row, previewColumn, words), row
+  const previewEntries = previewColumn ? processedRows.map((row, index) => ({
+    ...imageDetails(row?.[previewColumn.field], row, previewColumn, words), row,
+    rowId: getRowId === defaultId ? row?.id : getRowId(row, index)
   })).filter((entry) => entry.source) : [];
-  const previewIndex = previewEntries.findIndex((entry) => entry.row === imagePreview?.row);
-  const showPreviewAt = (index) => setImagePreview({ ...imagePreview, row: previewEntries[index].row });
+  // Same object first; after a data refresh, the same row id.
+  const samePreviewRow = previewEntries.findIndex((entry) => entry.row === imagePreview?.row);
+  const previewIndex = samePreviewRow !== -1 || imagePreview?.rowId == null ? samePreviewRow
+    : previewEntries.findIndex((entry) => String(entry.rowId) === String(imagePreview.rowId));
+  const showPreviewAt = (index) => setImagePreview({ ...imagePreview,
+    row: previewEntries[index].row, rowId: previewEntries[index].rowId });
   const selectedSet = new Set(selected.map(String));
   const pageIds = pageRows.map((row, index) => getRowId(row, index));
   const selectedPageCount = pageIds.filter((id) => selectedSet.has(String(id))).length;
@@ -229,7 +234,8 @@ export function DataTable({
       // Edited cells pass their draft; the viewer needs the loaded row.
       const target = processedRows.includes(row) ? row
         : pageRows.find((item, index) => String(getRowId(item, index)) === String(id));
-      setImagePreview({ field: column.field, row: target });
+      setImagePreview({ field: column.field, row: target,
+        rowId: getRowId === defaultId ? target?.id : id });
     }
   };
   const exportCsv = () => {
@@ -317,6 +323,7 @@ export function DataTable({
           action={action} onClick={(event) => action.onClick?.(row, event)} />}
         onImageOpen={(value, row, id) => openImage(value, row, galleryImageColumn, id)}
         loading={loading} loadingMessage={loadingMessage} emptyMessage={emptyMessage}
+        scrollResetKey={JSON.stringify([search, filters, sort, pageIndex, pageSize])}
         labels={words} />}
       {layout === 'table' && <TableGrid {...{
         virtualEnabled, scrollRef, virtualHeight, fixedLayout, visibleColumns, widthFor,

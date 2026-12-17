@@ -25,7 +25,8 @@ const sort: TableSort = { field: 'name', direction: 'asc' };
 export const examples = <>
   <Table columns={columns} rows={people} locale="en"
     labels={{ range: (first, last, total) => `${first}-${last} / ${total}`,
-      imageAlt: (name) => `Photo of ${name}` }}
+      imageAlt: (name) => `Photo of ${name}`,
+      imageCounter: (current, total) => `${current}/${total}` }}
     sortable searchable paginationEnabled
     resizableColumns defaultColumnWidths={{ name: 180 }}
     pinActions
@@ -36,7 +37,8 @@ export const examples = <>
     defaultLayout="gallery" allowLayoutChange
     gallery={{ imageField: 'photo', titleField: 'name', descriptionField: 'role',
       aspectRatio: 'square', cardSize: 'compact',
-      renderDetails: (row) => row.role }}
+      renderDetails: (row) => row.role,
+      virtualization: { height: 600, estimateRowHeight: 300, overscan: 1 } }}
     layoutPreferencesKey="people-layout"
     onLayoutChange={(layout) => { const view: 'table' | 'gallery' = layout; void view; }}
     allowColumnCustomization columnPreferencesKey="people-table"
