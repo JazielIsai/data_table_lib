@@ -1,5 +1,6 @@
 import { ActionIcon } from './ActionIcon.jsx';
 import { ActionButton, SelectionHeader, cellContent } from './cells.jsx';
+import { handleCellKey } from './cellNavigation.js';
 
 /** The table layout: headers, filters, rows (virtualized or not) and inline editing. */
 export function TableGrid({
@@ -11,17 +12,21 @@ export function TableGrid({
   loadingMessage, emptyMessage, getRowId, imageView, openImage, errorPrefix,
   editable, saveMode, drafts, saving, validation, saveErrors, fileVersions, updateEdit,
   saveRow, clearDraft, onSave, onCancel, saveLabel, cancelLabel, actionItems, legacyEditActions,
-  refreshing = false
+  refreshing = false, cellNavigation = false, scrollToRow
 }) {
+  const hintId = cellNavigation ? `${errorPrefix}-cell-keys` : undefined;
   return (
     <div className={`dt-scroll ${virtualEnabled ? 'dt-scroll-virtual' : ''}`}
       ref={scrollRef} tabIndex={virtualEnabled ? 0 : undefined}
       style={virtualEnabled ? { maxHeight: virtualHeight } : undefined}>
+      {hintId && <span className="dt-visually-hidden" id={hintId}>
+        {words.cellNavigationHint(saveMode)}</span>}
       <table className={`dt-table ${fixedLayout ? 'dt-table-resizable' : ''} ${virtualEnabled ? 'dt-table-virtual' : ''}`}
         style={fixedLayout ? { width: visibleColumns.reduce((sum, column) =>
           sum + (widthFor(column) ?? 160), (selectable ? 42 : 0) + (hasActions ? 160 : 0)),
           minWidth: 0 } : undefined}
-        aria-busy={loading || refreshing} aria-rowcount={virtualEnabled ? pageRows.length + 1 : undefined}>
+        aria-busy={loading || refreshing} aria-rowcount={virtualEnabled ? pageRows.length + 1 : undefined}
+        aria-describedby={hintId}>
         {caption && <caption>{caption}</caption>}
         {fixedLayout && <colgroup>
           {selectable && <col style={{ width: 42 }} />}
@@ -85,7 +90,9 @@ export function TableGrid({
               style={pinActions ? { right: 0 } : undefined} />}
           </tr>}
         </thead>
-        <tbody>
+        <tbody onKeyDown={cellNavigation ? (event) => handleCellKey(event, {
+          rowCount: pageRows.length, saveMode, scrollToRow: virtualEnabled ? scrollToRow : undefined
+        }) : undefined}>
           {virtualEnabled && topSpacer > 0 && <tr aria-hidden="true" className="dt-virtual-spacer">
             <td colSpan={Math.max(colSpan, 1)} style={{ height: topSpacer }} /></tr>}
           {loading ? <tr><td className="dt-empty" colSpan={Math.max(colSpan, 1)}
@@ -102,18 +109,21 @@ export function TableGrid({
                 aria-rowindex={item ? rowIndex + 2 : undefined}
                 aria-selected={selectable ? selectedSet.has(key) : undefined}>
                 {selectable && <td className={`dt-selection ${fixedLayout ? 'dt-pinned-left' : ''}`}
-                  style={fixedLayout ? { left: 0 } : undefined}>
+                  style={fixedLayout ? { left: 0 } : undefined}
+                  data-dt-row={cellNavigation ? rowIndex : undefined} data-dt-col={cellNavigation ? 0 : undefined}>
                   <input type="checkbox" checked={selectedSet.has(key)}
                     aria-label={words.selectRow(id)}
                     onChange={() => changeSelection(selectedSet.has(key)
                       ? selected.filter((item) => String(item) !== key)
                       : [...selected, id])} />
                 </td>}
-                {visibleColumns.map((column) => {
+                {visibleColumns.map((column, columnIndex) => {
                   const fieldError = validation[key]?.[column.field];
                   const errorId = `${errorPrefix}-${key}-${column.field}`;
                   return <td key={column.field} data-label={column.headerName ?? column.field}
-                    className={pinClass(column)} style={pinStyle(column)}>
+                    className={pinClass(column)} style={pinStyle(column)}
+                    data-dt-row={cellNavigation ? rowIndex : undefined}
+                    data-dt-col={cellNavigation ? columnIndex + 1 : undefined}>
                     {cellContent({ row, column, rowIndex, rowId: id, imageView, imageOpenLabel: words.imageOpen,
                       onImageOpen: (value, currentRow, imageColumn) => {
                         openImage(value, currentRow, imageColumn, id);
@@ -125,6 +135,8 @@ export function TableGrid({
                   </td>;
                 })}
                 {hasActions && <td data-label={actionsHeader}
+                  data-dt-row={cellNavigation ? rowIndex : undefined}
+                  data-dt-col={cellNavigation ? visibleColumns.length + 1 : undefined}
                   className={pinActions ? 'dt-pinned-right' : undefined}
                   style={pinActions ? { right: 0 } : undefined}>
                   <div className="dt-actions">
@@ -134,12 +146,12 @@ export function TableGrid({
                         ? action.onClick?.(event, originalRow)
                         : action.onClick?.(originalRow, event)} />)}
                     {saveMode && drafts[key] && <>
-                      <button type="button" className="dt-button dt-primary"
+                      <button type="button" className="dt-button dt-primary" data-dt-action="save"
                         disabled={disabled || !onSave} onClick={() => saveRow(id, originalRow)}>
                         <ActionIcon name="check" />
                         {disabled ? loadingMessage : saveLabel}
                       </button>
-                      <button type="button" className="dt-button" disabled={disabled}
+                      <button type="button" className="dt-button" disabled={disabled} data-dt-action="cancel"
                         onClick={() => { clearDraft(key); onCancel?.(originalRow); }}>
                         <ActionIcon name="close" />
                         {cancelLabel}

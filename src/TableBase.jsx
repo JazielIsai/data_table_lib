@@ -47,7 +47,7 @@ export function DataTable({
   view: controlledView, defaultView, onViewChange, viewsKey,
   shareableViews = false, syncViewToUrl = false,
   loading: loadingProp = false, error, loadingMessage: customLoadingMessage,
-  editMode = 'immediate', onSave, onCancel,
+  editMode = 'immediate', onSave, onCancel, cellNavigation,
   previousLabel: customPreviousLabel, nextLabel: customNextLabel,
   saveLabel: customSaveLabel, cancelLabel: customCancelLabel,
   locale = 'es', labels = {}
@@ -172,7 +172,8 @@ export function DataTable({
   const pageIndex = Math.max(0, Math.min(Number(pagination.pageIndex) || 0, maxPage));
   const pageRows = showPagination && !manualPagination
     ? paginateRows(processedRows, pageIndex, pageSize) : processedRows;
-  const { virtualEnabled, virtualHeight, renderedRows, topSpacer, bottomSpacer, measureElement } =
+  const { virtualEnabled, virtualHeight, renderedRows, topSpacer, bottomSpacer, measureElement,
+    scrollToRow } =
     useVirtualRows({ virtualization, layout, pageRows, getRowId, scrollRef,
       resetKeys: [search, JSON.stringify(filters ?? {}), sort?.field, sort?.direction, pageIndex, pageSize] });
   // The viewer walks every filtered row, not only the current page.
@@ -359,7 +360,8 @@ export function DataTable({
         editable, saveMode, drafts, saving, validation, saveErrors,
         fileVersions, updateEdit, saveRow, clearDraft, onSave, onCancel,
         saveLabel, cancelLabel, actionItems, legacyEditActions,
-        refreshing: remote.refreshing
+        refreshing: remote.refreshing, scrollToRow,
+        cellNavigation: cellNavigation ?? editable
       }} />}
       {showPagination && <TablePagination {...{ words, total, pageIndex, pageSize, maxPage, loading,
         changePage, previousLabel, nextLabel }} />}

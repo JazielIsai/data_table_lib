@@ -90,3 +90,21 @@ test('remote example loads pages, searches and reloads with a single loadRows fu
   const accessibility = await new AxeBuilder({ page }).include('main > section:nth-of-type(3) .dt-container').analyze();
   expect(accessibility.violations).toEqual([]);
 });
+
+test('arrow keys move through a virtualized editable table', async ({ page }) => {
+  await page.goto('../benchmarks/?rows=2000&virtualized=true&edit=true');
+  const table = page.getByRole('table');
+  const first = table.getByRole('textbox', { name: 'name' }).first();
+  await expect(first).toHaveValue('Person 1');
+  await first.focus();
+  for (let step = 0; step < 40; step += 1) await page.keyboard.press('ArrowDown');
+  await expect(page.locator(':focus')).toHaveValue('Person 41');
+  expect(await table.locator('tbody tr').count()).toBeLessThan(60);
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator(':focus')).toHaveValue('Product');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.locator(':focus')).toHaveValue('Design');
+  const accessibility = await new AxeBuilder({ page }).include('.dt-container').analyze();
+  expect(accessibility.violations).toEqual([]);
+});

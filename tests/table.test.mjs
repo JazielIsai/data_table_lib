@@ -1242,3 +1242,90 @@ test('a shared link sends its search to loadRows on the first request', async ()
     window.history.replaceState(null, '', '/');
   }
 });
+
+const keyColumns = [
+  { field: 'name', headerName: 'Nombre', type: 'text' },
+  { field: 'age', headerName: 'Edad', type: 'number' },
+  { field: 'note', headerName: 'Nota', type: 'textarea' },
+  { field: 'active', headerName: 'Activo', type: 'checkbox' },
+  { field: 'label', headerName: 'Etiqueta', editable: false }
+].map((column) => ({ ...column, onValueChange: () => {} }));
+const keyRows = [
+  { id: 1, name: 'Ana', age: 30, note: '', active: true, label: 'Fija' },
+  { id: 2, name: 'Luis', age: 40, note: '', active: false, label: 'Fija' },
+  { id: 3, name: 'Marta', age: 50, note: '', active: true, label: 'Fija' }
+];
+
+test('arrow keys move between editable cells like a spreadsheet', () => {
+  render(h(TableEdit, { columns: keyColumns, rows: keyRows }));
+  const names = screen.getAllByRole('textbox', { name: 'Nombre' });
+  const ages = screen.getAllByRole('spinbutton', { name: 'Edad' });
+  const notes = screen.getAllByRole('textbox', { name: 'Nota' });
+  const actives = screen.getAllByRole('checkbox', { name: 'Activo' });
+  names[0].focus();
+  fireEvent.keyDown(names[0], { key: 'ArrowDown' });
+  assert.ok(document.activeElement === names[1], 'down keeps the column');
+  fireEvent.keyDown(names[1], { key: 'ArrowUp' });
+  assert.ok(document.activeElement === names[0]);
+  fireEvent.keyDown(names[0], { key: 'ArrowUp' });
+  assert.ok(document.activeElement === names[0], 'stays put on the first row');
+  names[0].setSelectionRange(1, 1);
+  fireEvent.keyDown(names[0], { key: 'ArrowRight' });
+  assert.ok(document.activeElement === names[0], 'right moves the caret while it is inside the text');
+  names[0].setSelectionRange(3, 3);
+  fireEvent.keyDown(names[0], { key: 'ArrowRight' });
+  assert.ok(document.activeElement === ages[0], 'right leaves the text from its end');
+  fireEvent.keyDown(ages[0], { key: 'ArrowDown' });
+  assert.ok(document.activeElement === ages[0], 'number fields keep their own arrows');
+  fireEvent.keyDown(ages[0], { key: 'ArrowRight' });
+  assert.ok(document.activeElement === ages[0], 'number fields keep left and right too');
+  notes[0].focus();
+  fireEvent.keyDown(notes[0], { key: 'ArrowRight' });
+  assert.ok(document.activeElement === notes[0], 'text areas keep their own arrows');
+  actives[2].focus();
+  fireEvent.keyDown(actives[2], { key: 'ArrowDown' });
+  assert.ok(document.activeElement === actives[2], 'stays put on the last row');
+  fireEvent.keyDown(actives[2], { key: 'ArrowRight' });
+  assert.ok(document.activeElement === actives[2], 'read-only cells are skipped, nothing after them');
+  fireEvent.keyDown(actives[2], { key: 'ArrowUp' });
+  assert.ok(document.activeElement === actives[1]);
+  const table = screen.getByRole('table');
+  assert.match(document.getElementById(table.getAttribute('aria-describedby')).textContent, /flechas/);
+});
+
+test('save mode saves with Ctrl or Cmd plus Enter and discards with Escape', async () => {
+  const saved = [];
+  let cancelled = 0;
+  render(h(TableEdit, { columns: keyColumns, rows: keyRows, editMode: 'save',
+    onSave: async (draft) => { saved.push(draft.name); }, onCancel: () => { cancelled += 1; } }));
+  const name = () => screen.getAllByRole('textbox', { name: 'Nombre' })[0];
+  name().focus();
+  fireEvent.keyDown(name(), { key: 'Escape' });
+  assert.equal(cancelled, 0, 'nothing to discard without a draft');
+  fireEvent.change(name(), { target: { value: 'Ana B' } });
+  fireEvent.keyDown(name(), { key: 'Escape' });
+  assert.equal(cancelled, 1);
+  assert.equal(name().value, 'Ana');
+  assert.ok(document.activeElement === name(), 'focus stays in the cell');
+  fireEvent.change(name(), { target: { value: 'Ana C' } });
+  fireEvent.keyDown(name(), { key: 'Enter', ctrlKey: true });
+  await waitFor(() => assert.deepEqual(saved, ['Ana C']));
+  fireEvent.change(name(), { target: { value: 'Ana D' } });
+  fireEvent.keyDown(name(), { key: 'Enter', metaKey: true });
+  await waitFor(() => assert.deepEqual(saved, ['Ana C', 'Ana D']));
+  assert.match(document.getElementById(screen.getByRole('table').getAttribute('aria-describedby'))
+    .textContent, /Escape/);
+});
+
+test('cell navigation can be turned off and is off in read-only tables', () => {
+  render(h(TableEdit, { columns: keyColumns, rows: keyRows, cellNavigation: false }));
+  const names = screen.getAllByRole('textbox', { name: 'Nombre' });
+  names[0].focus();
+  fireEvent.keyDown(names[0], { key: 'ArrowDown' });
+  assert.ok(document.activeElement === names[0]);
+  assert.ok(!screen.getByRole('table').hasAttribute('aria-describedby'));
+  cleanup();
+  render(h(Table, { columns: keyColumns, rows: keyRows }));
+  assert.ok(!screen.getByRole('table').hasAttribute('aria-describedby'));
+  assert.ok(!document.querySelector('[data-dt-col]'));
+});

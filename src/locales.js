@@ -15,6 +15,8 @@ export const localeLabels = {
     imagePrevious: 'Anterior foto', imageNext: 'Siguiente foto', imageClose: 'Cerrar foto',
     imageCounter: (current, total) => `${current} de ${total}`,
     retry: 'Reintentar', loadError: 'No se pudieron cargar los datos',
+    cellNavigationHint: (saveMode) => 'Usa las flechas para moverte entre celdas.'
+      + (saveMode ? ' Control o Comando más Enter guarda la fila; Escape descarta sus cambios.' : ''),
     columns: 'Columnas', resetColumns: 'Restablecer',
     moveColumnUp: (header) => `Mover ${header} a la izquierda`,
     moveColumnDown: (header) => `Mover ${header} a la derecha`,
@@ -49,6 +51,8 @@ export const localeLabels = {
     imagePrevious: 'Previous photo', imageNext: 'Next photo', imageClose: 'Close photo',
     imageCounter: (current, total) => `${current} of ${total}`,
     retry: 'Retry', loadError: 'The data could not be loaded',
+    cellNavigationHint: (saveMode) => 'Use the arrow keys to move between cells.'
+      + (saveMode ? ' Control or Command plus Enter saves the row; Escape discards its changes.' : ''),
     columns: 'Columns', resetColumns: 'Reset',
     moveColumnUp: (header) => `Move ${header} left`,
     moveColumnDown: (header) => `Move ${header} right`,
