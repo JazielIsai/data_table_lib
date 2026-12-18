@@ -265,3 +265,12 @@
   .dt-scroll, .dt-scroll-virtual { max-height: none !important; overflow: visible !important; }
   .dt-table tr { break-inside: avoid; }
 }
+
+.dt-upload { position: relative; display: grid; justify-items: start; gap: 6px; padding: 4px; border: 1.5px dashed transparent; border-radius: 10px; transition: border-color .15s, background-color .15s; }
+.dt-upload-dragging { border-color: var(--dt-accent); background: color-mix(in srgb, var(--dt-accent) 8%, transparent); }
+.dt-upload-busy .dt-image { opacity: .7; }
+.dt-upload-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.dt-upload-button { min-height: 28px; padding: 2px 10px; font-size: .8125rem; }
+.dt-upload-progress { width: 96px; height: 6px; accent-color: var(--dt-accent); }
+.dt-upload-error { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .dt-upload { transition: none; } }

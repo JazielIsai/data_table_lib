@@ -117,6 +117,25 @@ Cuando las imágenes son el contenido principal, `defaultLayout="gallery"` muest
 
 El [directorio interactivo](https://jazielisai.github.io/data_table_lib/#demo) mezcla retratos cuadrados, verticales y horizontales. Sus imágenes incluyen `width` y `height` originales para reservar espacio antes de que carguen. Cuando dispongas de variantes del mismo archivo, añade `srcSet` y `sizes` para que el navegador elija la resolución adecuada.
 
+### Subir fotos arrastrando (TableEdit)
+
+En `TableEdit`, una columna `type: 'image'` con `upload` acepta que le arrastren una imagen, o que la elijan con «Subir foto» / «Cambiar foto». La foto se ve al instante, mientras sube, y el valor que devuelves entra a la fila como cualquier otra edición.
+
+```jsx
+{ field: 'foto', headerName: 'Foto', type: 'image', removable: true, maxSize: 8 * 1024 * 1024,
+  upload: async (file, { row, onProgress, signal }) => {
+    const { url } = await api.subirFoto(row.id, file, { onProgress, signal });
+    return url; // o { src, width, height, alt }
+  } }
+```
+
+- **Progreso y cancelación:** si llamas a `onProgress(0..1)` aparece una barra; «Cancelar» aborta `signal`. Si la promesa falla, la celda muestra el mensaje y «Reintentar» con el mismo archivo.
+- **Dónde entra el valor:** en modo inmediato llega a `onValueChange(value, row)` (o a `onChange({ target: { value } }, row)`); con `editMode="save"` va al borrador, pasa por `validate` y `rowSchema`, y «Guardar» espera («Subiendo foto…») mientras haya subidas en esa fila. «Cancelar» de la fila también detiene sus subidas.
+- **Límites:** `accept` (por defecto `image/*`) y `maxSize` en bytes se revisan antes de subir. `removable` muestra «Quitar foto», que pone `null`.
+- **Ayudas** en `@isai_dev/data_table_lib/images`, con progreso real por `XMLHttpRequest`:
+  - `cloudinaryUpload({ cloudName, uploadPreset, folder, tags })` sube sin firma con un *upload preset* y devuelve `{ src, width, height }`. Con `publicIds: true` devuelve el id público, ideal junto a `cloudinaryLoader` de la misma cuenta.
+  - `xhrUpload({ url, method, fieldName, headers, fields, body, parse })` sirve para tu servidor (envía un formulario con el campo `file`) o para una URL firmada de S3: `xhrUpload({ url: (file, row) => pedirUrlFirmada(file), method: 'PUT', body: (file) => file, parse: () => urlPublica })`. Sin `parse`, toma `url`, `secure_url`, `location` o `src` del JSON, o el texto de la respuesta.
+
 ### Miniaturas con Cloudinary, Imgix o Next
 
 Con `imageLoader` la tabla pide a tu servicio de imágenes copias del tamaño justo y arma `srcSet` y `sizes` por ti: 42, 64 o 96 px (con su versión 2x) según `imageView`, varios anchos para las tarjetas de la galería y hasta 1520 px en el visor. El navegador descarga sólo lo que necesita en vez de la foto original.

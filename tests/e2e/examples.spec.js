@@ -76,6 +76,34 @@ test('printing builds a document with every filtered row and opens the print dia
   await expect(frame.locator('thead th').first()).toHaveText('Nombre');
 });
 
+test('dropping a photo on an editable cell previews it, shows progress and keeps it in the draft', async ({ page }) => {
+  await page.goto('./');
+  const editor = page.getByRole('table', { name: 'Editar personas' });
+  const cell = editor.getByRole('group', { name: 'Foto' }).first();
+  await expect(cell.getByRole('button', { name: 'Subir foto: Foto' })).toBeVisible();
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  const dataTransfer = await page.evaluateHandle((bytes) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([new Uint8Array(bytes)], 'ana.png', { type: 'image/png' }));
+    return transfer;
+  }, [...png]);
+  await cell.dispatchEvent('dragenter', { dataTransfer });
+  await expect(cell).toHaveClass(/dt-upload-dragging/);
+  await cell.dispatchEvent('dragover', { dataTransfer });
+  await cell.dispatchEvent('drop', { dataTransfer });
+  await expect(cell.getByRole('progressbar')).toBeVisible();
+  await expect(cell.getByRole('img')).toHaveAttribute('src', /^blob:/);
+  await expect(cell.getByRole('progressbar')).toBeHidden();
+  await expect(cell.getByRole('button', { name: 'Cambiar foto: Foto' })).toBeVisible();
+  // Photos load lazily; bring the cell into view before checking the uploaded one decodes.
+  await cell.scrollIntoViewIfNeeded();
+  await expect(cell.getByRole('img')).toHaveJSProperty('naturalWidth', 1);
+  const row = editor.locator('tbody tr').first();
+  await expect(row.getByRole('button', { name: 'Guardar' })).toBeEnabled();
+  const accessibility = await new AxeBuilder({ page }).include('.dt-upload').analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
 test('importing a semicolon CSV previews errors and adds the valid rows', async ({ page }) => {
   await page.goto('./');
   const editor = page.getByRole('table', { name: 'Editar personas' });

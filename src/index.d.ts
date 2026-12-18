@@ -74,6 +74,16 @@ export interface TableColumn<Row extends TableRow = TableRow> {
   imageFit?: 'cover' | 'contain';
   /** Resized copies for srcSet; overrides the table's imageLoader. null turns it off. */
   imageLoader?: TableImageLoader | null;
+  /**
+   * TableEdit image columns: drop or choose a photo, see it at once and follow the upload.
+   * Resolve to the new cell value; call onProgress(0..1) for a progress bar; honour signal to cancel.
+   */
+  upload?: (file: File, context: { row: Row; onProgress: (fraction: number) => void; signal: AbortSignal })
+    => Promise<string | TableImageValue>;
+  /** With upload: shows «Quitar foto», which sets the value to null. */
+  removable?: boolean;
+  /** With upload: largest photo in bytes. */
+  maxSize?: number;
   imagePosition?: CSSProperties['objectPosition'];
   imageFallback?: ReactNode;
   previewable?: boolean;
@@ -169,6 +179,18 @@ export interface TableLabels {
   exportCsv?: string;
   exportXlsx?: string;
   exportPrint?: string;
+  uploadAdd?: string;
+  uploadChange?: string;
+  uploadRemove?: string;
+  uploadCancel?: string;
+  uploadDismiss?: string;
+  uploadWaiting?: string;
+  uploading?: (label: string) => string;
+  uploadProgress?: (label: string, percent: number) => string;
+  uploadPreview?: (label: string) => string;
+  uploadFailed?: string;
+  uploadWrongType?: string;
+  uploadTooLarge?: (size: string) => string;
   printSummary?: (count: number, date: string) => string;
   importRows?: string;
   importTitle?: string;
