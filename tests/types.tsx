@@ -100,3 +100,14 @@ export function SwrProducts() {
 }
 // @ts-expect-error queryFn is required
 useQueryRows({ queryKey: ['x'] });
+
+import { z } from 'zod';
+import * as v from 'valibot';
+const zodRow = z.object({ name: z.string().min(2), price: z.coerce.number() });
+const valibotRow = v.object({ name: v.pipe(v.string(), v.minLength(2)) });
+export const ZodEdit = () => <TableEdit<Product> columns={[{ field: 'name', type: 'text' }]} rows={[]}
+  editMode="save" rowSchema={zodRow} onSave={(draft) => { void draft.price; }} />;
+export const ValibotEdit = () => <TableEdit<Product> columns={[{ field: 'name', type: 'text' }]} rows={[]}
+  editMode="save" rowSchema={valibotRow} />;
+// @ts-expect-error a plain function is not a schema
+export const NotSchema = () => <TableEdit rows={[]} rowSchema={(row: unknown) => row} />;
