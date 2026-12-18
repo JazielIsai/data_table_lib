@@ -21,6 +21,7 @@ import martaPhoto from '../examples/assets/marta.jpg';
 import '@isai_dev/data_table_lib/style.css';
 import './style.css';
 import ReadmeDocs from './ReadmeDocs.jsx';
+import { version } from '../package.json';
 
 const repository = 'https://github.com/JazielIsai/data_table_lib';
 const storybook = 'https://jazielisai.github.io/data_table_lib/storybook/';
@@ -30,6 +31,28 @@ const heroRows = [
   { id: 2, name: 'Luis Torres', team: 'Desarrollo', status: 'Activo' },
   { id: 3, name: 'Marta Ruiz', team: 'Producto', status: 'En revisión' }
 ];
+
+const features = [
+  { icon: '⌕', title: 'Encuentra lo importante', docs: 'tabla-con-datos-locales',
+    text: 'Búsqueda global, filtros por columna y ordenamiento para recorrer datos sin perder el contexto.' },
+  { icon: '☑', title: 'Trabaja con varias filas', docs: 'fotos-galería-y-acciones',
+    text: 'Selección que conserva IDs entre páginas y acciones por fila o para toda la selección.' },
+  { icon: '✎', title: 'Edita con control', docs: 'edición',
+    text: 'Borradores, guardar o cancelar, y validación de la fila completa con tu esquema de Zod o Valibot.' },
+  { icon: '⛁', title: 'Escala con tu API', docs: 'datos-del-servidor',
+    text: 'Una función trae cada página. Si ya usas TanStack Query o SWR, aprovecha su caché.' },
+  { icon: '⇅', title: 'Importa y exporta', docs: 'importar-csv-o-excel',
+    text: 'Lee CSV o Excel con vista previa y errores por fila. Exporta a CSV, Excel, impresión o PDF.' },
+  { icon: '▣', title: 'Fotos de principio a fin', docs: 'fotos-galería-y-acciones',
+    text: 'Galería, visor con teclado, miniaturas a la medida y subida arrastrando la imagen a la celda.' },
+  { icon: '❐', title: 'Guarda y comparte vistas', docs: 'vistas-guardadas-y-compartibles',
+    text: 'Filtros, orden y columnas con nombre propio, en un enlace o en la URL de tu router.' },
+  { icon: '◐', title: 'Con tu estilo y tu idioma', docs: 'temas-tailwind-y-shadcnui',
+    text: 'Temas para shadcn/ui y Tailwind, modo oscuro, y controles en español, inglés, portugués o francés.' }
+];
+
+const worksWith = ['TanStack Query', 'SWR', 'Zod', 'Valibot', 'ArkType', 'React Router', 'Next.js',
+  'shadcn/ui', 'Tailwind CSS', 'Cloudinary', 'Imgix'];
 
 const demos = [
   { id: 'products', label: 'Catálogo', title: 'Productos en tabla o galería',
@@ -48,10 +71,10 @@ const demos = [
     description: 'Prueba casillas, interruptores, opciones únicas y múltiples, y alterna entre lectura y edición.',
     Component: ControlsExample, code: controlsSource, file: 'ControlsExample.jsx' },
   { id: 'local', label: 'Datos locales', title: 'Explora una tabla completa',
-    description: 'Busca, fija columnas, cambia su ancho y exporta el resultado a CSV.',
+    description: 'Busca, cambia el idioma de los controles y exporta a CSV, Excel o PDF.',
     Component: BasicExample, code: basicSource, file: 'BasicExample.jsx' },
   { id: 'edit', label: 'Edición', title: 'Edita con confianza',
-    description: 'Cada fila tiene un borrador. Los cambios se validan antes de guardar.',
+    description: 'Valida cada fila antes de guardar, importa un CSV o Excel y arrastra una foto a su celda.',
     Component: EditableExample, code: editableSource, file: 'EditableExample.jsx' }
 ];
 
@@ -146,17 +169,26 @@ function App() {
           <p>Activa sólo las funciones que necesitas; cada una tiene props y callbacks claros.</p>
         </div>
         <div className="feature-grid">
-          <article><span className="feature-icon">⌕</span><h3>Encuentra lo importante</h3><p>Búsqueda global, filtros por columna y ordenamiento para recorrer datos sin perder el contexto.</p></article>
-          <article><span className="feature-icon">☑</span><h3>Trabaja con varias filas</h3><p>Selección que conserva IDs entre páginas y acciones configurables por fila.</p></article>
-          <article><span className="feature-icon">✎</span><h3>Edita con control</h3><p>Borradores, validación y guardar o cancelar. También hay un modo de cambio inmediato.</p></article>
-          <article><span className="feature-icon">⛁</span><h3>Escala con tu API</h3><p>Delega búsqueda, filtros, ordenamiento y paginación cuando los datos viven en el servidor.</p></article>
+          {features.map((feature) => <article key={feature.title}>
+            <span className="feature-icon" aria-hidden="true">{feature.icon}</span>
+            <h3>{feature.title}</h3>
+            <p>{feature.text}</p>
+            <a href={`?page=docs#${feature.docs}`} aria-label={`Ver cómo: ${feature.title}`}>Ver cómo</a>
+          </article>)}
+        </div>
+        <div className="works-with">
+          <h3 id="works-with-title">Funciona con lo que ya usas</h3>
+          <ul className="compatibility" aria-labelledby="works-with-title">
+            {worksWith.map((name) => <li key={name}>{name}</li>)}
+          </ul>
+          <p>Cada integración es opcional: sólo instalas y descargas las que usas. <a href={storybook}>Explora cada función en Storybook</a></p>
         </div>
       </section>
 
       <section className="demo-section" id="demo" aria-labelledby="demo-title">
         <div className="section-heading">
           <p className="eyebrow">Pruébala aquí</p>
-          <h2 id="demo-title">Tres escenarios reales, más funciones para explorar.</h2>
+          <h2 id="demo-title">Siete ejemplos reales para explorar.</h2>
           <p>Los ejemplos importan las mismas entradas públicas que usarías en otro proyecto.</p>
         </div>
         <div className="demo-switcher" role="group" aria-label="Tipo de ejemplo">
@@ -184,7 +216,7 @@ function App() {
           <p className="eyebrow">Empieza en minutos</p>
           <h2 id="install-title">Instálala y úsala en tu proyecto.</h2>
           <p>Disponible en npm como <code>@isai_dev/data_table_lib</code>. Añade los componentes y estilos a tu aplicación con React 18 o 19.</p>
-          <p>La versión estable 2.0.0 se instala con el comando predeterminado de npm. La demo muestra las mismas funciones de esta versión.</p>
+          <p>La versión estable es la {version}. La demo y Storybook muestran esas mismas funciones.</p>
           <a href="?page=docs#instalar-y-ejecutar">Leer la documentación completa</a>
         </div>
         <div className="terminal">
