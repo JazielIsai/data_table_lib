@@ -117,6 +117,25 @@ Cuando las imágenes son el contenido principal, `defaultLayout="gallery"` muest
 
 El [directorio interactivo](https://jazielisai.github.io/data_table_lib/#demo) mezcla retratos cuadrados, verticales y horizontales. Sus imágenes incluyen `width` y `height` originales para reservar espacio antes de que carguen. Cuando dispongas de variantes del mismo archivo, añade `srcSet` y `sizes` para que el navegador elija la resolución adecuada.
 
+### Miniaturas con Cloudinary, Imgix o Next
+
+Con `imageLoader` la tabla pide a tu servicio de imágenes copias del tamaño justo y arma `srcSet` y `sizes` por ti: 42, 64 o 96 px (con su versión 2x) según `imageView`, varios anchos para las tarjetas de la galería y hasta 1520 px en el visor. El navegador descarga sólo lo que necesita en vez de la foto original.
+
+```jsx
+import { cloudinaryLoader } from '@isai_dev/data_table_lib/images';
+
+<Table columns={columns} rows={rows} imageLoader={cloudinaryLoader({ cloudName: 'mi-cuenta' })} />
+```
+
+| Cargador | Qué hace |
+| --- | --- |
+| `cloudinaryLoader({ cloudName, transformations })` | `f_auto,q_auto,c_limit,w_…`. Las rutas relativas son ids públicos; las URL absolutas pasan por `fetch`. |
+| `imgixLoader({ domain, params })` | `auto=format&fit=max&w=…`. Las rutas relativas van a tu dominio de imgix. |
+| `nextImageLoader({ path, quality, sizes })` | Usa el optimizador `/_next/image` de tu app Next, sin el componente `next/image`. Redondea al ancho permitido más cercano por encima. Las fotos de otros dominios deben estar en `images.remotePatterns`. |
+| `urlLoader('https://…/width={width}/{src}')` | Cualquier CDN con parámetros de ancho (Cloudflare Images, ImageKit, Bunny…). |
+
+Un cargador es una función `({ src, width, quality }) => url`, la misma forma que el `loader` de `next/image`, así que puedes pasar el tuyo. `imageLoader` también va en cada columna y gana sobre el de la tabla; `imageLoader: null` lo apaga en esa columna. Las fotos que ya traen `srcSet` se respetan, y las URL `data:` o `blob:` no se transforman. La impresión usa también la copia pequeña.
+
 `bulkActions` muestra una barra cuando hay filas seleccionadas, en tabla o galería. Cada acción recibe `(loadedRows, selectedIds, event)`: `selectedIds` contiene toda la selección, incluso IDs de otras páginas; `loadedRows` contiene sólo las filas presentes en `rows`. El botón **Limpiar selección** borra la selección mediante `onSelectionChange` si está controlada.
 
 `allowColumnCustomization` muestra un panel para ocultar y mover columnas con teclado o ratón. `hideable: false` y `reorderable: false` bloquean esos cambios para una columna; `hidden: true` la oculta siempre. El panel impide ocultar la última columna visible. `columnPreferencesKey` guarda el orden y la visibilidad en `localStorage` del navegador; usa una clave única por tabla. Si no pasas la clave, la elección sólo dura mientras la tabla está montada. La aplicación también puede controlar el estado con `columnOrder` / `onColumnOrderChange` y `columnVisibility` / `onColumnVisibilityChange`; `defaultColumnOrder` y `defaultColumnVisibility` definen los valores iniciales no controlados. Las columnas nuevas se añaden al final del orden guardado. La búsqueda global omite las columnas ocultas por el usuario.
