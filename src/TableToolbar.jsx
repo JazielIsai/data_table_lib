@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { ActionIcon } from './ActionIcon.jsx';
 import { ColumnControls } from './ColumnControls.jsx';
 import { ViewMenu } from './ViewMenu.jsx';
@@ -11,8 +12,9 @@ export function TableToolbar({
   preferenceVisibleFields, moveColumn, toggleColumn, resetColumns, orderReadOnly,
   visibilityReadOnly, showViewMenu, savedViews, currentView, columns, viewOptions, viewsKey,
   linksEnabled, updateSavedViews, applyView, copyViewLink, showExport, exportCsv, loading,
-  exporting, csvExport, selected
+  exporting, csvExport, selected, importState
 }) {
+  const fileRef = useRef(null);
   return (
 <div className="dt-toolbar">
       {showSearch && <label className="dt-search-label">
@@ -49,6 +51,16 @@ export function TableToolbar({
         onApply={(saved) => applyView(saved.view)}
         onDelete={(id) => updateSavedViews(savedViews.filter((saved) => saved.id !== id))}
         onCopyLink={copyViewLink} labels={words} />}
+      {importState?.enabled && <>
+        <button type="button" className="dt-button" disabled={loading || importState.busy}
+          onClick={() => fileRef.current?.click()}>
+          <ActionIcon name="upload" />{words.importRows}
+        </button>
+        <input ref={fileRef} type="file" hidden tabIndex={-1} aria-hidden="true"
+          accept={importState.formats.map((format) => format === 'csv' ? '.csv,text/csv'
+            : '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').join(',')}
+          onChange={(event) => { importState.openFile(event.target.files?.[0]); event.target.value = ''; }} />
+      </>}
       {showExport && (csvExport.formats?.length ? csvExport.formats : ['csv']).map((format) =>
         <button key={format} type="button" className="dt-button" onClick={() => exportCsv(format)}
           disabled={loading || Boolean(exporting) || (csvExport.scope === 'selected' && selected.length === 0)}>

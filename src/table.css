@@ -234,3 +234,27 @@
   .dt-image-loading, .dt-image-loaded { animation: none; }
   .dt-refreshing .dt-table tbody, .dt-refreshing .dt-gallery-grid { transition: none; }
 }
+
+.dt-import-dialog { box-sizing: border-box; width: min(94vw, 900px); max-height: 90vh; padding: 0; border: 1px solid var(--dt-separator); border-radius: 14px; background: var(--dt-surface); color: var(--dt-text); box-shadow: 0 18px 60px #0005; font: inherit; }
+.dt-import-dialog[open] { display: flex; flex-direction: column; }
+.dt-import-dialog::backdrop { background: #0008; }
+.dt-import-header, .dt-import-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+.dt-import-header { border-bottom: 1px solid var(--dt-separator); }
+.dt-import-header h2 { margin: 0; font-size: 1.05rem; }
+.dt-import-file { color: var(--dt-secondary); font-size: .875rem; overflow-wrap: anywhere; }
+.dt-import-actions { justify-content: flex-end; border-top: 1px solid var(--dt-separator); }
+.dt-import-mapping { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 12px; margin: 12px 16px 0; padding: 10px 12px; border: 1px solid var(--dt-separator); border-radius: 10px; }
+.dt-import-mapping legend { padding: 0 4px; font-weight: 600; }
+.dt-import-mapping label { display: grid; gap: 4px; font-size: .875rem; }
+.dt-import-mapping label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dt-secondary); }
+.dt-import-summary { margin: 12px 16px 4px; font-weight: 600; }
+.dt-import-preview { overflow: auto; min-height: 0; margin: 0 16px 12px; border: 1px solid var(--dt-separator); border-radius: 10px; }
+.dt-import-preview table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.dt-import-preview th, .dt-import-preview td { padding: 6px 10px; border-bottom: 1px solid var(--dt-separator); text-align: left; vertical-align: top; }
+.dt-import-preview thead th { position: sticky; top: 0; background: var(--dt-surface); }
+.dt-import-invalid { background: color-mix(in srgb, #d70015 8%, transparent); }
+.dt-import-preview td[aria-invalid="true"] { color: #a11e2a; font-weight: 600; }
+.dt-import-error { color: #a11e2a; }
+.dt-import-more { margin: 8px 10px; color: var(--dt-secondary); font-size: .875rem; }
+.dt-import-dialog .dt-message { margin: 0 16px 12px; }
+@media (prefers-color-scheme: dark) { .dt-import-preview td[aria-invalid="true"], .dt-import-error { color: #ffb4b0; } }
