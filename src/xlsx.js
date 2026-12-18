@@ -208,3 +208,148 @@ export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsh
 export function toXlsx(rows, columns, { sheetName = 'Datos' } = {}) {
   return new Blob(zipStore(parts(rows ?? [], columns ?? [], sheetName)), { type: XLSX_TYPE });
 }
+
+// ---- Reading ----
+
+const unescapeXml = (text) => text.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (match, code) => {
+  const lower = code.toLowerCase();
+  if (lower[0] === '#') {
+    const point = lower[1] === 'x' ? parseInt(lower.slice(2), 16) : parseInt(lower.slice(1), 10);
+    return Number.isFinite(point) ? String.fromCodePoint(point) : match;
+  }
+  return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[lower];
+});
+
+// Tags may carry a namespace prefix such as x:c.
+const tag = (name) => `(?:[\\w.-]+:)?${name}`;
+const attribute = (source, name) => {
+  const match = new RegExp(`\\s${name}="([^"]*)"`).exec(source);
+  return match ? unescapeXml(match[1]) : undefined;
+};
+/** The text of every <t> inside a fragment, which joins rich-text runs. */
+const textOf = (fragment) => [...fragment.matchAll(new RegExp(`<${tag('t')}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag('t')}>`, 'g'))]
+  .map((match) => unescapeXml(match[1])).join('');
+
+async function inflate(bytes) {
+  if (typeof DecompressionStream !== 'function') throw new Error('DecompressionStream');
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/** Reads a zip archive into { name: bytes } for the entries `wanted` accepts. */
+export async function unzip(buffer, wanted = () => true) {
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = -1;
+  for (let offset = bytes.length - 22; offset >= Math.max(0, bytes.length - 65557); offset -= 1) {
+    if (view.getUint32(offset, true) === 0x06054b50) { end = offset; break; }
+  }
+  if (end < 0) throw new Error('zip');
+  const count = view.getUint16(end + 10, true);
+  let offset = view.getUint32(end + 16, true);
+  const decoder = new TextDecoder();
+  const files = {};
+  for (let index = 0; index < count; index += 1) {
+    if (view.getUint32(offset, true) !== 0x02014b50) throw new Error('zip');
+    const method = view.getUint16(offset + 10, true);
+    const compressed = view.getUint32(offset + 20, true);
+    const nameLength = view.getUint16(offset + 28, true);
+    const extraLength = view.getUint16(offset + 30, true);
+    const commentLength = view.getUint16(offset + 32, true);
+    const local = view.getUint32(offset + 42, true);
+    const name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
+    offset += 46 + nameLength + extraLength + commentLength;
+    if (!wanted(name)) continue;
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    const data = bytes.subarray(start, start + compressed);
+    if (method === 0) files[name] = data;
+    else if (method === 8) files[name] = await inflate(data);
+    else throw new Error('zip');
+  }
+  return files;
+}
+
+// Built-in number formats that show dates or times.
+const DATE_FORMAT_IDS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 30, 36, 45, 46, 47, 50, 57]);
+const isDateFormat = (code) => {
+  const plain = code.replace(/"[^"]*"|\[[^\]]*\]|\\./g, '');
+  return /[dmyhs]/i.test(plain) && !/^[#0.,%\s]*$/.test(plain);
+};
+
+/** A Date for an Excel serial day, read as the local clock time it shows. */
+const fromSerial = (serial, base1904) => {
+  const days = serial + (base1904 ? 1462 : 0);
+  const utc = Math.round((days - 25569) * 86400000);
+  const date = new Date(utc);
+  return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(),
+    date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds());
+};
+
+const columnIndex = (ref) => {
+  const letters = /^[A-Z]+/i.exec(ref ?? '')?.[0]?.toUpperCase() ?? '';
+  let index = 0;
+  for (const letter of letters) index = index * 26 + (letter.charCodeAt(0) - 64);
+  return index - 1;
+};
+
+/**
+ * Reads the first sheet of an .xlsx file into rows of values: text, numbers, booleans and Date
+ * objects for cells formatted as dates. Empty cells are null.
+ */
+export async function fromXlsx(file) {
+  const buffer = file instanceof ArrayBuffer ? file : await file.arrayBuffer();
+  const decoder = new TextDecoder();
+  const files = await unzip(buffer, (name) => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|styles\.xml|worksheets\/[^/]+\.xml)$/.test(name));
+  const text = (name) => (files[name] ? decoder.decode(files[name]) : '');
+  const workbook = text('xl/workbook.xml');
+  const base1904 = /date1904="(1|true)"/.test(workbook);
+  const firstSheet = new RegExp(`<${tag('sheet')}\\s[^>]*>`).exec(workbook)?.[0] ?? '';
+  const relationId = attribute(firstSheet, '(?:[\\w]+:)?id');
+  const relation = [...text('xl/_rels/workbook.xml.rels').matchAll(/<Relationship\s[^>]*>/g)]
+    .map((match) => match[0]).find((item) => attribute(item, 'Id') === relationId);
+  const target = attribute(relation ?? '', 'Target');
+  const sheetName = target ? (target.startsWith('/') ? target.slice(1) : `xl/${target.replace(/^\.\//, '')}`)
+    : Object.keys(files).find((name) => name.startsWith('xl/worksheets/'));
+  const sheet = text(sheetName);
+  if (!sheet) throw new Error('sheet');
+
+  const shared = [...text('xl/sharedStrings.xml').matchAll(new RegExp(`<${tag('si')}>([\\s\\S]*?)</${tag('si')}>`, 'g'))]
+    .map((match) => textOf(match[1]));
+  const styles = text('xl/styles.xml');
+  const customFormats = new Map([...styles.matchAll(new RegExp(`<${tag('numFmt')}\\s[^>]*>`, 'g'))]
+    .map((match) => [Number(attribute(match[0], 'numFmtId')), attribute(match[0], 'formatCode') ?? '']));
+  const cellXfs = new RegExp(`<${tag('cellXfs')}[^>]*>([\\s\\S]*?)</${tag('cellXfs')}>`).exec(styles)?.[1] ?? '';
+  const dateStyles = [...cellXfs.matchAll(new RegExp(`<${tag('xf')}\\s[^>]*>`, 'g'))].map((match) => {
+    const id = Number(attribute(match[0], 'numFmtId') ?? 0);
+    return DATE_FORMAT_IDS.has(id) || (customFormats.has(id) && isDateFormat(customFormats.get(id)));
+  });
+
+  const rows = [];
+  const rowPattern = new RegExp(`<${tag('row')}(\\s[^>]*)?>([\\s\\S]*?)</${tag('row')}>`, 'g');
+  const cellPattern = new RegExp(`<${tag('c')}(\\s[^>]*?)(?:/>|>([\\s\\S]*?)</${tag('c')}>)`, 'g');
+  for (const rowMatch of sheet.matchAll(rowPattern)) {
+    const rowNumber = Number(attribute(rowMatch[1] ?? '', 'r')) || rows.length + 1;
+    const cells = [];
+    for (const cellMatch of rowMatch[2].matchAll(cellPattern)) {
+      const attrs = cellMatch[1];
+      const body = cellMatch[2] ?? '';
+      const ref = attribute(attrs, 'r');
+      const index = ref ? columnIndex(ref) : cells.length;
+      const type = attribute(attrs, 't') ?? 'n';
+      const raw = new RegExp(`<${tag('v')}>([\\s\\S]*?)</${tag('v')}>`).exec(body)?.[1];
+      let value = null;
+      if (type === 's') value = raw == null ? null : shared[Number(raw)] ?? null;
+      else if (type === 'inlineStr') value = textOf(body);
+      else if (type === 'b') value = raw == null ? null : raw.trim() === '1';
+      else if (type === 'str' || type === 'e') value = raw == null ? null : unescapeXml(raw);
+      else if (raw != null && raw.trim() !== '') {
+        const number = Number(raw);
+        value = dateStyles[Number(attribute(attrs, 's') ?? 0)] ? fromSerial(number, base1904) : number;
+      }
+      cells[index] = value;
+    }
+    rows[rowNumber - 1] = Array.from(cells, (value) => value ?? null);
+  }
+  return Array.from(rows, (cells) => cells ?? []).filter((cells) =>
+    cells.some((value) => value !== null && value !== ''));
+}
