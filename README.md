@@ -134,7 +134,39 @@ Quien usa la tabla puede guardar su configuración actual (búsqueda, filtros, o
 
 - `viewsKey` muestra el menú «Vistas» para guardar, aplicar y eliminar vistas con nombre. Se guardan en `localStorage` bajo esa clave.
 - `shareableViews` añade «Copiar enlace» y aplica la vista del enlace cuando la tabla se monta. El enlace solo cambia el parámetro `?view=` y conserva la ruta, los demás parámetros y el hash. Usa `shareableViews={{ param: 'v' }}` si hay dos tablas en la misma página.
-- `syncViewToUrl` mantiene la vista en la dirección mientras se usa la tabla, con `history.replaceState` y sin añadir entradas al historial. Está apagado por defecto: si tu aplicación usa un router (React Router, Next) que reescribe la URL, prefiere `shareableViews` o controla la vista tú. Cuando la vista vuelve a su estado inicial, el parámetro desaparece de la URL; ir atrás o adelante en el historial aplica la vista de esa entrada, y saltar a un `#ancla` no deshace cambios recientes.
+- `syncViewToUrl` mantiene la vista en la dirección mientras se usa la tabla, con `history.replaceState` y sin añadir entradas al historial. Está apagado por defecto: si tu aplicación usa un router (React Router, Next), pásale la URL con `{ value, onChange }` como se explica abajo. Cuando la vista vuelve a su estado inicial, el parámetro desaparece de la URL; ir atrás o adelante en el historial aplica la vista de esa entrada, y saltar a un `#ancla` no deshace cambios recientes.
+
+#### Con un router
+
+Si usas un router, deja que él maneje la URL: pasa `syncViewToUrl={{ value, onChange }}`. La tabla lee la vista de `value`, pide escribirla con `onChange` 300 ms después del último cambio (`null` quita el parámetro) y aplica la vista cuando `value` cambia desde fuera, por ejemplo al ir atrás. En este modo no toca `window.history`. `withView(params, view)` devuelve los parámetros con la vista puesta o quitada y el resto intacto.
+
+```jsx
+// React Router 6.4 o superior
+import { useSearchParams } from 'react-router';
+import { Table, withView } from '@isai_dev/data_table_lib';
+
+const [params, setParams] = useSearchParams();
+<Table columns={columns} rows={rows} syncViewToUrl={{
+  value: params.get('view'),
+  onChange: (view) => setParams((prev) => withView(prev, view), { replace: true, preventScrollReset: true })
+}} />
+```
+
+```jsx
+// Next.js con Pages Router
+const router = useRouter();
+<Table columns={columns} rows={rows} syncViewToUrl={{
+  value: typeof router.query.view === 'string' ? router.query.view : null,
+  onChange: (view) => {
+    const { view: _old, ...query } = router.query;
+    router.replace({ query: view ? { ...query, view } : query }, undefined, { shallow: true, scroll: false });
+  }
+}} />
+```
+
+- **Next.js con App Router (14.1 o superior):** usa `syncViewToUrl` sin más. Next sincroniza `history.replaceState` con `useSearchParams`, y `router.replace` volvería a pedir los componentes del servidor en cada cambio.
+- **TanStack Router y otros:** el mismo `{ value, onChange }` con su lectura y su navegación con `replace`.
+- `shareableViews` también lee el enlace desde `value` al montar.
 
 El enlace solo lleva el estado, no las filas. Con `manualFiltering`, `manualSorting` o `manualPagination`, al aplicar una vista la tabla llama `onSearchChange`, `onFiltersChange` y `onSortChange` para que pidas los datos de nuevo. La paginación y la selección no forman parte de la vista; al aplicar una vista, la tabla vuelve a la primera página con una sola llamada a `onPaginationChange`. Si la tabla no puede mostrar galería, el enlace no incluye la presentación.
 
@@ -158,7 +190,7 @@ const [view, setView] = useState(() => decodeView(savedText) ?? {});
 | --- | --- | --- |
 | `viewsKey` | `string` | Clave de `localStorage` para las vistas con nombre; muestra el menú «Vistas». |
 | `shareableViews` | `boolean \| { param?: string }` | «Copiar enlace» y lectura del enlace al montar. |
-| `syncViewToUrl` | `boolean` | Refleja la vista en la URL en vivo. |
+| `syncViewToUrl` | `boolean \| { value, onChange }` | Refleja la vista en la URL en vivo; con un router, pasa el objeto. |
 | `view`, `onViewChange` | `TableView`, función | Vista controlada; `onViewChange` recibe la vista completa. |
 | `defaultView` | `TableView` | Vista inicial no controlada; no pisa preferencias guardadas. |
 
