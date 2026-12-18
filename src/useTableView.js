@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { encodeView, loadSavedViews, normalizeView, readViewParam, saveSavedViews,
+import { decodeView, encodeView, loadSavedViews, normalizeView, readViewParam, saveSavedViews,
   withViewParam } from './viewState.js';
+
+/** `syncViewToUrl={{ value, onChange }}`: a router owns the URL and the table only asks it. */
+export const routerUrl = (syncViewToUrl) =>
+  syncViewToUrl && typeof syncViewToUrl === 'object' ? syncViewToUrl : null;
 
 export const sameValue = (left, right) => JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
 
@@ -18,9 +22,9 @@ const hasStored = (key) => {
  * A link wins over everything; defaultView only fills in what the viewer has not saved.
  */
 export function useInitialView({ linksEnabled, viewParam, baseView, defaultView, columns, viewOptions,
-  columnPreferencesKey, layoutPreferencesKey }) {
+  columnPreferencesKey, layoutPreferencesKey, router }) {
   const [initialView] = useState(() => {
-    const fromUrl = linksEnabled ? readViewParam(viewParam) : null;
+    const fromUrl = !linksEnabled ? null : router ? decodeView(router.value ?? null) : readViewParam(viewParam);
     let fallback = defaultView;
     if (!fromUrl && defaultView) {
       const skip = new Set([
@@ -96,7 +100,12 @@ export function useViewActions({
     saveSavedViews(viewsKey, next);
   };
 
-  latestApplyView.current = () => applyView({ ...baseView, ...(readViewParam(viewParam) ?? {}) });
+  const router = routerUrl(syncViewToUrl);
+  const latestRouter = useRef(router);
+  latestRouter.current = router;
+  const urlMode = router ? 'router' : syncViewToUrl ? 'history' : null;
+  latestApplyView.current = () => applyView({ ...baseView,
+    ...((latestRouter.current ? decodeView(latestRouter.current.value ?? null) : readViewParam(viewParam)) ?? {}) });
   const syncedView = syncViewToUrl ? encodedViewChanges() : null;
   // The view parameter as this table last read or wrote it.
   const knownParam = useRef(undefined);
@@ -108,7 +117,30 @@ export function useViewActions({
     }
   };
   useEffect(() => {
-    if (!syncViewToUrl || typeof window === 'undefined') return undefined;
+    if (urlMode !== 'router') return undefined;
+    const timer = setTimeout(() => {
+      // An unchanged view asks to remove the parameter.
+      const next = syncedView && syncedView !== encodeView({}) ? syncedView : null;
+      if (next === (latestRouter.current?.value ?? null)) return;
+      knownParam.current = next;
+      latestRouter.current?.onChange(next);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [urlMode, syncedView]);
+  // Back, forward or a router link changed the parameter: show that view. Our own writes come
+  // back here too and are recognized by knownParam.
+  const routerValue = router ? router.value ?? null : undefined;
+  useEffect(() => {
+    if (routerValue === undefined) return;
+    if (knownParam.current === undefined || routerValue === knownParam.current) {
+      knownParam.current = routerValue;
+      return;
+    }
+    knownParam.current = routerValue;
+    latestApplyView.current?.();
+  }, [routerValue]);
+  useEffect(() => {
+    if (urlMode !== 'history' || typeof window === 'undefined') return undefined;
     const timer = setTimeout(() => {
       try {
         // An unchanged view removes the parameter instead of leaving an old one behind.
@@ -120,9 +152,9 @@ export function useViewActions({
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [syncViewToUrl, syncedView, viewParam]);
+  }, [urlMode, syncedView, viewParam]);
   useEffect(() => {
-    if (!syncViewToUrl || typeof window === 'undefined') return undefined;
+    if (urlMode !== 'history' || typeof window === 'undefined') return undefined;
     knownParam.current = urlParam();
     const onPopState = () => {
       // Jumping to an #anchor also fires popstate; only a different view is applied.
@@ -133,7 +165,7 @@ export function useViewActions({
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [syncViewToUrl]);
+  }, [urlMode]);
   useEffect(() => {
     // A shared link or defaultView seeded local state; tell the app so remote data can follow.
     if (!initialView || initialViewAnnounced.current) return;

@@ -1495,3 +1495,85 @@ test('a virtualized row drawn late gets focus as soon as it appears, unless focu
     window.requestAnimationFrame = originalFrame;
   }
 });
+
+function RouterTable({ initial = null, writes, external }) {
+  const [value, setValue] = React.useState(initial);
+  external.set = setValue;
+  return h(Table, { columns: viewColumns, rows: viewPeople, searchable: true,
+    syncViewToUrl: { value, onChange: (next) => { writes.push(next); setValue(next); } } });
+}
+
+test('a router-owned URL view is read from value and written through onChange', async () => {
+  window.history.replaceState(null, '', '/app?tab=1');
+  const writes = [];
+  const external = {};
+  render(h(RouterTable, { initial: encodeView({ search: 'P3' }), writes, external }));
+  const box = screen.getByRole('searchbox', { name: 'Buscar en la tabla' });
+  assert.equal(box.value, 'P3');
+  fireEvent.change(box, { target: { value: 'P1' } });
+  fireEvent.change(box, { target: { value: 'P12' } });
+  await waitFor(() => assert.equal(writes.length, 1), { timeout: 1000 });
+  assert.deepEqual(decodeView(writes[0]), { search: 'P12' });
+  assert.equal(window.location.href, 'http://localhost/app?tab=1', 'the table leaves history alone');
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  assert.equal(writes.length, 1, 'its own write does not come back as a change');
+  assert.equal(box.value, 'P12');
+  fireEvent.change(box, { target: { value: '' } });
+  await waitFor(() => assert.equal(writes.at(-1), null), { timeout: 1000 });
+  window.history.replaceState(null, '', '/');
+});
+
+test('a router-owned URL view applies outside changes and ignores popstate', async () => {
+  window.history.replaceState(null, '', '/');
+  const writes = [];
+  const external = {};
+  render(h(RouterTable, { writes, external }));
+  const box = screen.getByRole('searchbox', { name: 'Buscar en la tabla' });
+  React.act(() => external.set(encodeView({ search: 'P7' })));
+  await waitFor(() => assert.equal(box.value, 'P7'));
+  window.history.replaceState(null, '', '/?view=' + encodeView({ search: 'P9' }));
+  window.dispatchEvent(new window.PopStateEvent('popstate'));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(box.value, 'P7', 'popstate is the router\u2019s business');
+  React.act(() => external.set(null));
+  await waitFor(() => assert.equal(box.value, ''));
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  assert.equal(writes.length, 0, 'outside changes are not written back');
+  window.history.replaceState(null, '', '/');
+});
+
+test('withView sets or removes the view and keeps other parameters', () => {
+  const { withView } = require('../dist/index.cjs');
+  const encoded = encodeView({ search: 'ana' });
+  const set = withView(new URLSearchParams('tab=2&view=old'), encoded);
+  assert.equal(set.get('tab'), '2');
+  assert.equal(set.get('view'), encoded);
+  assert.equal(withView('tab=2&view=old', null).toString(), 'tab=2');
+  assert.equal(withView('v=x', encoded, 'v').get('v'), encoded);
+});
+
+test('with React Router the view survives the app changing other search parameters', async () => {
+  const { BrowserRouter, useSearchParams } = await import('react-router');
+  const { withView } = require('../dist/index.cjs');
+  window.history.replaceState(null, '', '/catalogo?tab=1');
+  let setTab;
+  function Page() {
+    const [params, setParams] = useSearchParams();
+    setTab = (tab) => setParams((prev) => { const next = new URLSearchParams(prev); next.set('tab', tab); return next; });
+    return h(Table, { columns: viewColumns, rows: viewPeople, searchable: true,
+      syncViewToUrl: { value: params.get('view'),
+        onChange: (view) => setParams((prev) => withView(prev, view), { replace: true }) } });
+  }
+  try {
+    render(h(BrowserRouter, null, h(Page)));
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar en la tabla' }), { target: { value: 'P2' } });
+    await waitFor(() => assert.deepEqual(readViewParam('view'), { search: 'P2' }), { timeout: 1000 });
+    React.act(() => setTab('2'));
+    const url = new URL(window.location.href);
+    assert.equal(url.searchParams.get('tab'), '2');
+    assert.deepEqual(readViewParam('view'), { search: 'P2' }, 'the app\u2019s own change keeps the view');
+    assert.equal(screen.getByRole('searchbox', { name: 'Buscar en la tabla' }).value, 'P2');
+  } finally {
+    window.history.replaceState(null, '', '/');
+  }
+});

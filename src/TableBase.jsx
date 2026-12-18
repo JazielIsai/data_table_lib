@@ -7,7 +7,7 @@ import { GalleryView } from './GalleryView.jsx';
 import { normalizeColumnOrder } from './columnState.js';
 import { columnDefaultsFor, useColumnLayout } from './useColumnLayout.js';
 import { loadLayoutPreference, saveLayoutPreference } from './layoutState.js';
-import { useInitialView, useViewActions } from './useTableView.js';
+import { routerUrl, useInitialView, useViewActions } from './useTableView.js';
 import { localeLabels } from './locales.js';
 import { useRowEditing } from './useRowEditing.js';
 import { useCsvExport } from './useCsvExport.js';
@@ -74,7 +74,7 @@ export function DataTable({
     columnVisibility: columnDefaults.visibility, columnWidths: columnDefaults.widths,
     layout: defaultLayout, imageView: defaultImageView };
   const initialView = useInitialView({ linksEnabled, viewParam, baseView, defaultView, columns,
-    viewOptions, columnPreferencesKey, layoutPreferencesKey });
+    viewOptions, columnPreferencesKey, layoutPreferencesKey, router: routerUrl(syncViewToUrl) });
   const seed = initialView?.view ?? {};
   const [localSort, setLocalSort] = useState(seed.sort ?? null);
   const [localSearch, setLocalSearch] = useState(seed.search ?? '');

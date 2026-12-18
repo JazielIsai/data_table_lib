@@ -111,3 +111,12 @@ export const ValibotEdit = () => <TableEdit<Product> columns={[{ field: 'name', 
   editMode="save" rowSchema={valibotRow} />;
 // @ts-expect-error a plain function is not a schema
 export const NotSchema = () => <TableEdit rows={[]} rowSchema={(row: unknown) => row} />;
+
+import { withView } from '@isai_dev/data_table_lib';
+export function RouterView({ params, setParams }: { params: URLSearchParams;
+  setParams: (update: (prev: URLSearchParams) => URLSearchParams) => void }) {
+  return <Table columns={[{ field: 'name' }]} rows={[]}
+    syncViewToUrl={{ value: params.get('view'), onChange: (view) => setParams((prev) => withView(prev, view)) }} />;
+}
+// @ts-expect-error onChange is required
+export const MissingChange = () => <Table rows={[]} syncViewToUrl={{ value: null }} />;
