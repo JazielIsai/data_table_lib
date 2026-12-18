@@ -144,6 +144,8 @@ export interface TableLabels {
   /** Position in the photo viewer, e.g. "3 de 12". */
   imageCounter?: (current: number, total: number) => string;
   retry?: string;
+  /** Screen reader hint for arrow-key cell navigation. */
+  cellNavigationHint?: (saveMode: boolean) => string;
   loadError?: string;
   columns?: string;
   resetColumns?: string;
@@ -259,6 +261,11 @@ interface BaseProps<Row extends TableRow> {
     => TableRowsResult<Row> | Promise<TableRowsResult<Row>>;
   /** Change it to load the current page again, e.g. after creating or deleting a row. */
   refreshKey?: unknown;
+  /**
+   * Arrow keys move between editable cells; in save mode Ctrl/Cmd+Enter saves the row and
+   * Escape discards it. On by default in TableEdit.
+   */
+  cellNavigation?: boolean;
   selectable?: boolean;
   selectedRowIds?: Array<string | number>;
   onSelectionChange?: (ids: Array<string | number>, loadedRows: Row[]) => void;

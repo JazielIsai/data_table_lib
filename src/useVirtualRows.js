@@ -34,5 +34,6 @@ export function useVirtualRows({ virtualization, layout, pageRows, getRowId, scr
   }, [virtualEnabled, ...resetKeys]);
 
   return { virtualEnabled, virtualHeight, renderedRows, topSpacer, bottomSpacer,
-    measureElement: rowVirtualizer.measureElement };
+    measureElement: rowVirtualizer.measureElement,
+    scrollToRow: (index) => rowVirtualizer.scrollToIndex(index, { align: 'auto' }) };
 }
