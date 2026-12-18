@@ -232,6 +232,34 @@ La forma más simple es `loadRows`: una función que recibe la búsqueda, los fi
 
 Con `loadRows` la tabla activa la paginación y deja la búsqueda, los filtros y el orden al servidor. Mientras alguien escribe en la búsqueda espera 300 ms antes de consultar; cualquier otro cambio consulta al momento. Cada consulta nueva cancela la anterior mediante `signal` y descarta respuestas que lleguen tarde. La primera carga muestra el mensaje de carga; las siguientes mantienen las filas visibles, atenuadas y con `aria-busy`. Si `loadRows` falla, aparece el mensaje del error con un botón **Reintentar** (`labels.retry`). Cambia `refreshKey` para volver a consultar, por ejemplo después de crear o borrar algo; en `TableEdit`, un `onSave` correcto vuelve a consultar la página. Con `csvExport` y sin `onExport`, el alcance `filtered` pide todas las filas filtradas a `loadRows`. Las vistas guardadas y los enlaces compartidos llegan directamente a la consulta. Si además pasas `rows`, se ignora.
 
+### Con TanStack Query o SWR
+
+Si tu aplicación ya usa [TanStack Query](https://tanstack.com/query) o [SWR](https://swr.vercel.app), la tabla puede usar su caché: volver a una página ya vista es instantáneo, los datos se refrescan en segundo plano y una edición guardada en otra parte de la app refresca la tabla. Cada adaptador vive en su propia ruta y la librería sólo se carga si la importas.
+
+```jsx
+import { useQueryRows } from '@isai_dev/data_table_lib/query';
+
+function Productos() {
+  const table = useQueryRows({ queryKey: ['productos'], queryFn: fetchProductos, pageSize: 20,
+    queryOptions: { staleTime: 30_000 } });
+  return <Table columns={columns} {...table} searchable />;
+}
+
+// Después de guardar en otra parte de la app:
+queryClient.invalidateQueries({ queryKey: ['productos'] });
+```
+
+```jsx
+import { useSwrRows } from '@isai_dev/data_table_lib/swr';
+
+const table = useSwrRows({ key: 'productos', fetcher: fetchProductos });
+// Para refrescar: mutate((key) => Array.isArray(key) && key[0] === 'productos');
+```
+
+`queryFn` y `fetcher` tienen la misma forma que `loadRows`: reciben `{ search, filters, sort, pageIndex, pageSize }` y `{ signal }`, y devuelven `{ rows, total }`. La clave de caché es tu clave seguida de esa consulta. Mientras llega una página nueva sigue visible la anterior, atenuada y con `aria-busy`; la búsqueda espera 300 ms al escribir, y si la consulta falla aparece **Reintentar**. Opciones iniciales: `pageSize`, `search`, `filters` y `sort`; `queryOptions` y `swrOptions` pasan opciones extra a la librería. SWR no cancela peticiones, así que su `signal` nunca se activa. Para exportar todas las filas filtradas a CSV usa `csvExport.onExport`, que recibe la búsqueda, los filtros y el orden actuales.
+
+Instala la librería que uses: `npm install @tanstack/react-query` (versión 5 o superior) o `npm install swr` (versión 2 o superior).
+
 Si prefieres manejar tú el estado, puedes controlar `sort`, `search`, `filters` y `pagination` desde React. Las opciones `manualSorting`, `manualFiltering` y `manualPagination` evitan que la librería vuelva a procesar filas que ya preparó el servidor. Usa `rowCount` para el total remoto.
 
 ```jsx
@@ -401,7 +429,7 @@ Los enlaces de vistas compartidas y las vistas guardadas rechazan datos malforma
 | `resizableColumns`, `columnWidths`, `defaultColumnWidths`, `onColumnWidthsChange` | booleano, mapa de anchos, mapa, función | Ajuste del ancho con puntero o flechas. `columnWidths` permite controlarlo desde la aplicación; la clave de preferencias guarda los anchos locales. |
 | `pinActions` | `boolean` | Mantiene la columna de acciones pegada al borde derecho durante el desplazamiento horizontal. |
 | `csvExport` | objeto | Muestra «Exportar CSV». Configura `filename`, `scope` (`filtered`, `page` o `selected`) y opcionalmente `onExport(rows, context)`. |
-| `loading`, `error` | `boolean`, `ReactNode` | Estado de carga y aviso de error. |
+| `loading`, `error`, `onRetry`, `refreshing` | `boolean`, `ReactNode`, función, `boolean` | Estado de carga y aviso de error. `onRetry` añade **Reintentar** junto al error; `refreshing` atenúa las filas visibles mientras llegan datos nuevos. |
 | `emptyMessage`, `loadingMessage` | `ReactNode` | Textos de estado. |
 | `className` | `string` | Clase adicional del contenedor. |
 

@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Table } from '@isai_dev/data_table_lib';
+import { useQueryRows } from '@isai_dev/data_table_lib/query';
 import { initialPeople } from './data.js';
 
 // Simula una API. En tu aplicación: fetch(`/api/people?${params}`, { signal }).then((r) => r.json())
@@ -24,6 +26,22 @@ const columns = [
   { field: 'status', headerName: 'Estado' }
 ];
 
+const queryClient = new QueryClient();
+
+function CachedPeople() {
+  const client = useQueryClient();
+  const table = useQueryRows({ queryKey: ['people'], queryFn: loadPeople, queryOptions: { staleTime: 30_000 } });
+  return <>
+    <Table columns={columns} caption="Datos remotos con caché" searchable {...table} />
+    <div className="example-feedback">
+      <button type="button" className="dt-button"
+        onClick={() => client.invalidateQueries({ queryKey: ['people'] })}>
+        Invalidar la caché
+      </button>
+    </div>
+  </>;
+}
+
 export default function RemoteExample() {
   const [version, setVersion] = useState(0);
 
@@ -37,5 +55,7 @@ export default function RemoteExample() {
         Recargar datos
       </button>
     </div>
+    <p>Con TanStack Query, <code>useQueryRows</code> guarda cada página en la caché de tu app: vuelve a una página ya vista y aparece al instante, mientras se refresca en segundo plano.</p>
+    <QueryClientProvider client={queryClient}><CachedPeople /></QueryClientProvider>
   </>;
 }
