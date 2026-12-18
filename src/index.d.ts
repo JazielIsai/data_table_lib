@@ -163,6 +163,7 @@ export interface TableLabels {
   bulkActions?: string;
   clearSelection?: string;
   exportCsv?: string;
+  exportXlsx?: string;
   exportingCsv?: string;
   exportError?: string;
   resizeColumn?: (header: string) => string;
@@ -207,9 +208,15 @@ export interface TableUrlView {
 }
 export interface TableSavedView { id: string; name: string; view: TableView; createdAt: string }
 export interface TableCsvExport<Row extends TableRow = TableRow> {
+  /** Without an extension; each format adds its own (.csv, .xlsx). */
   filename?: string;
+  /** One export button per format. Defaults to ['csv']. Excel files load their writer on demand. */
+  formats?: Array<'csv' | 'xlsx'>;
+  /** Excel sheet name; defaults to «Datos». */
+  sheetName?: string;
   scope?: 'filtered' | 'page' | 'selected';
   onExport?: (rows: Row[], context: {
+    format: 'csv' | 'xlsx';
     scope: 'filtered' | 'page' | 'selected';
     columns: TableColumn<Row>[];
     selectedIds: Array<string | number>;

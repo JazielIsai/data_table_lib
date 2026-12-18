@@ -6,7 +6,7 @@ export default defineConfig({
   build: {
     lib: {
       // The adapters are separate entries so the core never loads their libraries.
-      entry: { index: 'src/lib.js', query: 'src/query.js', swr: 'src/swr.js' },
+      entry: { index: 'src/lib.js', query: 'src/query.js', swr: 'src/swr.js', xlsx: 'src/xlsx.js' },
       formats: ['es', 'cjs'],
       fileName: (format, entry) => `${entry}.${format === 'es' ? 'js' : 'cjs'}`,
       cssFileName: 'style'

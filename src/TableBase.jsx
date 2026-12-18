@@ -275,9 +275,10 @@ export function DataTable({
         rowId: getRowId === defaultId ? target?.id : id });
     }
   };
-  const exportCsv = () => {
+  const exportCsv = (format) => {
     const scope = csvExport.scope ?? 'filtered';
     runExport({
+      format,
       scope,
       rows: scope === 'selected'
         ? processedRows.filter((row, index) => selectedSet.has(String(getRowId(row, index))))

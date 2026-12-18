@@ -48,6 +48,11 @@
       "import": "./dist/swr.js",
       "require": "./dist/swr.cjs"
     },
+    "./xlsx": {
+      "types": "./dist/xlsx.d.ts",
+      "import": "./dist/xlsx.js",
+      "require": "./dist/xlsx.cjs"
+    },
     "./style.css": "./dist/style.css"
   },
   "files": [
