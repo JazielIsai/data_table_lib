@@ -1442,3 +1442,13 @@ test('Home and End at the edge of a text cell do not scroll the table away', () 
   name.setSelectionRange(0, 0);
   assert.equal(fireEvent.keyDown(name, { key: 'Home' }), false);
 });
+
+test('error with onRetry shows a retry button and refreshing marks the table busy', () => {
+  let retried = 0;
+  render(h(Table, { columns: [{ field: 'name' }], rows: [{ id: 1, name: 'Ana' }], error: 'Falló',
+    onRetry: () => { retried += 1; }, refreshing: true }));
+  fireEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: 'Reintentar' }));
+  assert.equal(retried, 1);
+  assert.equal(screen.getByRole('table').getAttribute('aria-busy'), 'true');
+  assert.ok(screen.getByText('Ana'));
+});
