@@ -48,6 +48,9 @@ function renderDocument(document) {
     }
   }
 
+  // Long lines scroll sideways: without a tab stop, keyboard users could not reach them.
+  for (const block of template.content.querySelectorAll('pre')) block.tabIndex = 0;
+
   const sections = [];
   let current = { id: `${document.id}-introduccion`, label: 'Introducción', ids: [`${document.id}-introduccion`], subheadings: [], html: '', text: '' };
   for (const node of template.content.childNodes) {
@@ -165,8 +168,11 @@ export default function ReadmeDocs() {
         </a>)}</nav>
         </>}
       </aside>
+      <div className="docs-main">
+      <h2 className="visually-hidden">{active.label}</h2>
       <article ref={articleRef} tabIndex={-1} className="docs-content" aria-label={`${active.label}: ${selected.label}`}
         dangerouslySetInnerHTML={{ __html: selected.html }} />
+      </div>
     </div>
   </section>;
 }
