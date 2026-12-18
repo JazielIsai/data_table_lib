@@ -12,6 +12,7 @@ import { localeLabels } from './locales.js';
 import { useRowEditing } from './useRowEditing.js';
 import { useRowImport } from './useRowImport.js';
 import { ImportDialog } from './ImportDialog.jsx';
+import { PrintFrame } from './PrintFrame.jsx';
 import { useCsvExport } from './useCsvExport.js';
 import { useVirtualRows } from './useVirtualRows.js';
 import { useRemoteRows } from './useRemoteRows.js';
@@ -122,7 +123,8 @@ export function DataTable({
   const loading = loadingProp || remote.loading;
   const refreshing = refreshingProp || remote.refreshing;
   const saveMode = editable && editMode === 'save';
-  const { exporting, exportError, runExport } = useCsvExport({ csvExport, words });
+  const { exporting, exportError, runExport, printJob, endPrint } = useCsvExport({ csvExport, words,
+    printDefaults: { title: typeof caption === 'string' ? caption : undefined, locale: activeLocale } });
   const importState = useRowImport({ rowImport, columns, rowSchema: editable ? rowSchema : undefined, words });
   const { drafts, validation, saving, saveErrors, fileVersions, updateEdit, clearDraft, saveRow } =
     useRowEditing({ columns, saveMode, rowSchema, visibleFieldsRef, onSave: onSave && remote.enabled
@@ -337,6 +339,7 @@ export function DataTable({
       {exportError && <div className="dt-message dt-error" role="alert">{exportError}</div>}
       {importState.readError && <div className="dt-message dt-error" role="alert">{importState.readError}</div>}
       <ImportDialog state={importState} columns={columns} labels={words} />
+      {printJob && <PrintFrame key={printJob.id} job={printJob} words={words} onDone={endPrint} />}
       {selectable && selected.length > 0 && bulkActionItems.length > 0 &&
         <div className="dt-bulk-bar" role="toolbar" aria-label={words.bulkActions}>
           <strong aria-live="polite">{words.selectedCount(selected.length)}</strong>

@@ -13,7 +13,7 @@ export function toCsv(rows, columns) {
 }
 
 /**
- * Downloads a blob. With an extension, the name gets it, replacing .csv or .xlsx; without one
+ * Downloads a blob. With an extension, the name gets it, replacing .csv, .xlsx or .pdf; without one
  * the name is used as given.
  */
 export function downloadBlob(blob, filename, extension = 'csv') {
@@ -21,7 +21,7 @@ export function downloadBlob(blob, filename, extension = 'csv') {
   const link = document.createElement('a');
   link.href = url;
   const name = filename || 'datos';
-  link.download = extension ? `${name.replace(/\.(csv|xlsx)$/i, '')}.${extension}` : name;
+  link.download = extension ? `${name.replace(/\.(csv|xlsx|pdf)$/i, '')}.${extension}` : name;
   document.body.append(link);
   link.click();
   link.remove();

@@ -17,7 +17,7 @@ export default function BasicExample() {
     <Table columns={columns} rows={initialPeople} caption="Personas" searchable
       paginationEnabled selectable selectedRowIds={selectedIds}
       resizableColumns pinActions columnPreferencesKey="demo-personas-columnas"
-      csvExport={{ filename: 'personas', scope: 'filtered', formats: ['csv', 'xlsx'] }}
+      csvExport={{ filename: 'personas', scope: 'filtered', formats: ['csv', 'xlsx', 'print'] }}
       onSelectionChange={setSelectedIds}
       actions={[{ label: 'Ver', onClick: (row) => setLastOpened(row.name) }]} />
     <p aria-live="polite">Seleccionadas: {selectedIds.length}

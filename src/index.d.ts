@@ -164,6 +164,8 @@ export interface TableLabels {
   clearSelection?: string;
   exportCsv?: string;
   exportXlsx?: string;
+  exportPrint?: string;
+  printSummary?: (count: number, date: string) => string;
   importRows?: string;
   importTitle?: string;
   importColumns?: string;
@@ -244,15 +246,20 @@ export interface TableRowImport<Row extends TableRow = TableRow> {
 }
 export interface TableSavedView { id: string; name: string; view: TableView; createdAt: string }
 export interface TableCsvExport<Row extends TableRow = TableRow> {
-  /** Without an extension; each format adds its own (.csv, .xlsx). */
+  /** Without an extension; each format adds its own (.csv, .xlsx, .pdf). */
   filename?: string;
-  /** One export button per format. Defaults to ['csv']. Excel files load their writer on demand. */
-  formats?: Array<'csv' | 'xlsx'>;
+  /**
+   * One button per format. Defaults to ['csv']. Excel files load their writer on demand;
+   * 'print' opens the browser's print dialog, where people can also save a PDF.
+   */
+  formats?: Array<'csv' | 'xlsx' | 'print'>;
+  /** The printed document. Title defaults to a text caption; orientation to landscape past 6 columns. */
+  print?: { title?: string; orientation?: 'portrait' | 'landscape' };
   /** Excel sheet name; defaults to «Datos». */
   sheetName?: string;
   scope?: 'filtered' | 'page' | 'selected';
   onExport?: (rows: Row[], context: {
-    format: 'csv' | 'xlsx';
+    format: 'csv' | 'xlsx' | 'print';
     scope: 'filtered' | 'page' | 'selected';
     columns: TableColumn<Row>[];
     selectedIds: Array<string | number>;
@@ -261,8 +268,8 @@ export interface TableCsvExport<Row extends TableRow = TableRow> {
     sort: TableSort | null;
     pagination: TablePagination;
     rowCount: number;
-  }) => void | Blob | { blob: Blob; filename?: string }
-    | Promise<void | Blob | { blob: Blob; filename?: string }>;
+  }) => void | Blob | Row[] | { blob: Blob; filename?: string }
+    | Promise<void | Blob | Row[] | { blob: Blob; filename?: string }>;
 }
 interface BaseProps<Row extends TableRow> {
   /** Built-in UI language; labels override individual strings. Defaults to Spanish. */

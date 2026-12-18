@@ -57,6 +57,25 @@ test('the basic example downloads an Excel file', async ({ page }, testInfo) => 
   expect(bytes.includes(Buffer.from('xl/worksheets/sheet1.xml'))).toBe(true);
 });
 
+test('printing builds a document with every filtered row and opens the print dialog', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    window.__printed = [];
+    const descriptor = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow');
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', { configurable: true, get() {
+      const view = descriptor.get.call(this);
+      if (view) view.print = () => window.__printed.push(view.document.querySelectorAll('tbody tr').length);
+      return view;
+    } });
+  });
+  await page.locator('.dt-container').filter({ has: page.getByRole('table', { name: 'Personas', exact: true }) })
+    .getByRole('button', { name: 'Imprimir / PDF' }).click();
+  await expect.poll(() => page.evaluate(() => window.__printed)).toEqual([12]);
+  const frame = page.frameLocator('iframe.dt-print-frame');
+  await expect(frame.locator('h1')).toHaveText('Personas');
+  await expect(frame.locator('thead th').first()).toHaveText('Nombre');
+});
+
 test('importing a semicolon CSV previews errors and adds the valid rows', async ({ page }) => {
   await page.goto('./');
   const editor = page.getByRole('table', { name: 'Editar personas' });

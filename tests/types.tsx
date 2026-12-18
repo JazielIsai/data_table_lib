@@ -124,10 +124,10 @@ export const MissingChange = () => <Table rows={[]} syncViewToUrl={{ value: null
 import { toXlsx } from '@isai_dev/data_table_lib/xlsx';
 export const ExcelTable = () => <Table columns={[{ field: 'name' }]} rows={[]}
   csvExport={{ formats: ['csv', 'xlsx'], sheetName: 'Ventas', onExport: (rows, context) => {
-    const format: 'csv' | 'xlsx' = context.format;
+    const format: 'csv' | 'xlsx' | 'print' = context.format;
     return format === 'xlsx' ? toXlsx(rows, context.columns) : undefined;
   } }} />;
-// @ts-expect-error only csv and xlsx
+// @ts-expect-error only csv, xlsx and print
 export const BadFormat = () => <Table rows={[]} csvExport={{ formats: ['pdf'] }} />;
 
 import { parseCsv } from '@isai_dev/data_table_lib';
@@ -141,3 +141,9 @@ export const parsed: string[][] = parseCsv('a;b');
 export const read: Promise<Array<Array<string | number | boolean | Date | null>>> = fromXlsx(new Blob());
 // @ts-expect-error onImport is required
 export const NoImport = () => <Table rows={[]} rowImport={{ formats: ['csv'] }} />;
+
+export const Printing = () => <Table<Product> columns={[{ field: 'name' }]} rows={[]}
+  csvExport={{ formats: ['csv', 'print'], print: { title: 'Productos', orientation: 'landscape' },
+    onExport: async (rows, { format }) => format === 'print' ? rows : undefined }} />;
+// @ts-expect-error unknown orientation
+export const BadPrint = () => <Table rows={[]} csvExport={{ print: { orientation: 'sideways' } }} />;
