@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 function CopyLink({ onCopyLink, labels }) {
   const [status, setStatus] = useState('');
+  const [announcement, setAnnouncement] = useState(0);
   const [manualLink, setManualLink] = useState('');
   const manualField = useRef(null);
   useEffect(() => {
@@ -13,11 +14,14 @@ function CopyLink({ onCopyLink, labels }) {
     const fallback = await onCopyLink();
     setManualLink(fallback ?? '');
     setStatus(fallback ? '' : labels.viewLinkCopied);
+    if (!fallback) setAnnouncement((count) => count + 1);
   };
 
   return <div className="dt-view-share">
     <button type="button" className="dt-button" onClick={copy}>{labels.copyViewLink}</button>
-    <span className="dt-view-status" role="status">{status}</span>
+    {/* A new node each time, so screen readers repeat the same message. */}
+    <span className="dt-view-status" role="status">
+      {status && <span key={announcement}>{status}</span>}</span>
     {manualLink && <label className="dt-view-manual">
       <span>{labels.viewLinkManual}</span>
       <input className="dt-control" type="text" readOnly value={manualLink} ref={manualField} />
