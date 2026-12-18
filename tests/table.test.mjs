@@ -1452,3 +1452,46 @@ test('error with onRetry shows a retry button and refreshing marks the table bus
   assert.equal(screen.getByRole('table').getAttribute('aria-busy'), 'true');
   assert.ok(screen.getByText('Ana'));
 });
+
+test('a virtualized row drawn late gets focus as soon as it appears, unless focus moved away', async () => {
+  const { handleCellKey } = await import('../src/cellNavigation.js');
+  const originalFrame = window.requestAnimationFrame;
+  window.requestAnimationFrame = (callback) => setTimeout(callback, 16);
+  const table = document.createElement('table');
+  const body = document.createElement('tbody');
+  table.append(body);
+  document.body.append(table);
+  const addRow = (index) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td data-dt-row="${index}" data-dt-col="1"><input type="text" value="Fila ${index}"></td>`;
+    body.append(tr);
+    return tr.querySelector('input');
+  };
+  const press = (input) => {
+    const event = new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'currentTarget', { value: body });
+    Object.defineProperty(event, 'target', { value: input });
+    handleCellKey(event, { rowCount: 10, scrollToRow: () => {} });
+  };
+  try {
+    const first = addRow(0);
+    first.focus();
+    press(first);
+    // The row is drawn a while later; focus lands as soon as it appears, with no time budget.
+    for (let frame = 0; frame < 5; frame += 1) await new Promise((resolve) => setTimeout(resolve, 20));
+    const late = addRow(1);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.ok(document.activeElement === late, 'the late row receives focus');
+    press(late);
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.focus();
+    addRow(2);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.ok(document.activeElement === outside, 'a click elsewhere is respected');
+    outside.remove();
+  } finally {
+    table.remove();
+    window.requestAnimationFrame = originalFrame;
+  }
+});

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { z } from 'zod';
 import { TableEdit } from '@isai_dev/data_table_lib';
 import { initialPeople } from './data.js';
 
@@ -14,6 +15,37 @@ const columns = [
   },
   { field: 'status', headerName: 'Estado' }
 ];
+
+// Un esquema de Zod valida la fila completa y convierte el texto de los inputs en números.
+const productSchema = z.object({
+  name: z.string().trim().min(2, 'Escribe al menos dos caracteres'),
+  price: z.coerce.number().positive('El precio debe ser mayor que 0'),
+  offer: z.coerce.number().min(0, 'La oferta no puede ser negativa')
+}).refine((row) => row.offer < row.price, { path: ['offer'], message: 'La oferta debe ser menor que el precio' });
+
+const productColumns = [
+  { field: 'name', headerName: 'Producto', type: 'text' },
+  { field: 'price', headerName: 'Precio', type: 'number', step: 0.01 },
+  { field: 'offer', headerName: 'Oferta', type: 'number', step: 0.01 }
+];
+
+function SchemaProducts() {
+  const [products, setProducts] = useState([
+    { id: 1, name: 'Lámpara', price: 45, offer: 39 },
+    { id: 2, name: 'Silla', price: 120, offer: 99 }
+  ]);
+  const [message, setMessage] = useState('');
+  const save = async (draft, original) => {
+    setProducts((current) => current.map((row) => row.id === original.id ? draft : row));
+    setMessage(`Se guardó ${draft.name}: precio ${typeof draft.price} ${draft.price}`);
+  };
+  return <>
+    <p>Con <code>rowSchema</code>, un esquema de Zod o Valibot valida la fila completa. Prueba una oferta mayor que el precio.</p>
+    <TableEdit columns={productColumns} rows={products} caption="Editar productos con esquema"
+      editMode="save" rowSchema={productSchema} onSave={save} />
+    <p aria-live="polite">{message}</p>
+  </>;
+}
 
 export default function EditableExample() {
   const [rows, setRows] = useState(initialPeople.slice(0, 3));
@@ -31,5 +63,6 @@ export default function EditableExample() {
     <TableEdit columns={columns} rows={rows} caption="Editar personas"
       editMode="save" onSave={save} />
     <p aria-live="polite">{message}</p>
+    <SchemaProducts />
   </>;
 }

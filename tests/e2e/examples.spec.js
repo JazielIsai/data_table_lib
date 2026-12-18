@@ -27,6 +27,21 @@ test('editable example validates a draft and saves it', async ({ page }) => {
   await expect(editor.getByText('Se guardó Ana Nueva')).toBeVisible();
 });
 
+test('a Zod schema checks the whole row and saves converted numbers', async ({ page }) => {
+  await page.goto('./');
+  const table = page.getByRole('table', { name: 'Editar productos con esquema' });
+  const offer = table.getByRole('spinbutton', { name: 'Oferta' }).first();
+  await offer.fill('80');
+  await expect(table.getByText('La oferta debe ser menor que el precio')).toBeVisible();
+  await expect(offer).toHaveAttribute('aria-invalid', 'true');
+  await table.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Se guardó Lámpara')).toHaveCount(0);
+  await offer.fill('30');
+  await expect(table.getByText('La oferta debe ser menor que el precio')).toHaveCount(0);
+  await table.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Se guardó Lámpara: precio number 45')).toBeVisible();
+});
+
 test('gallery and editable table have no detectable accessibility violations', async ({ page }) => {
   await page.goto('./');
   for (const index of [1, 4]) {

@@ -328,6 +328,28 @@ Los callbacks de búsqueda, filtros u ordenamiento solicitan volver a la primera
 - `editMode="immediate"` (predeterminado): cada columna editable llama a `onChange(event, row)`; la aplicación actualiza `rows`. Conserva el comportamiento original.
 - `editMode="save"`: la tabla mantiene un borrador por fila; muestra **Guardar** y **Cancelar** tras un cambio. `validate(value, draftRow)` devuelve un mensaje de error o un valor vacío. `onSave(draft, originalRow)` puede ser asíncrono. La aplicación debe actualizar `rows` al guardar.
 
+### Validar con Zod, Valibot o ArkType
+
+En `editMode="save"`, `rowSchema` valida la fila completa con cualquier esquema compatible con [Standard Schema](https://standardschema.dev): Zod 3.24 o superior, Valibot 1.0 o superior y ArkType 2. No hace falta instalar nada más en la tabla.
+
+```jsx
+import { z } from 'zod';
+
+const schema = z.object({
+  name: z.string().trim().min(2, 'Escribe al menos dos caracteres'),
+  price: z.coerce.number().positive('El precio debe ser mayor que 0'),
+  offer: z.coerce.number().min(0)
+}).refine((row) => row.offer < row.price, { path: ['offer'], message: 'La oferta debe ser menor que el precio' });
+
+<TableEdit columns={columns} rows={rows} editMode="save" rowSchema={schema} onSave={save} />
+```
+
+- Al editar, la tabla valida la fila y muestra el mensaje en cada campo que ya tocaste. Al pulsar **Guardar**, muestra todos los errores y no llama a `onSave`.
+- Un error se coloca en la celda que indica su `path`. Si no tiene `path`, apunta a un campo que no es columna o la columna está oculta, aparece como aviso de la fila al guardar.
+- `onSave` recibe el borrador con los valores que devuelve el esquema: con `z.coerce.number()`, `price` llega como número. Los campos que el esquema no describe, como `id`, se conservan.
+- Los esquemas asíncronos funcionan; al editar sólo cuenta la respuesta más reciente. Si el esquema lanza un error, la fila no se guarda y el mensaje aparece como aviso.
+- `validate` por columna sigue funcionando; si los dos fallan en el mismo campo, se muestra el de la columna.
+
 En `TableEdit` el teclado funciona como en una hoja de cálculo: **↑** y **↓** van a la misma columna en la fila anterior o siguiente, y **←** y **→** pasan a la celda editable vecina (en campos de texto, cuando el cursor ya está al inicio o al final). En `editMode="save"`, **Ctrl/⌘ + Enter** guarda la fila y **Escape** descarta su borrador. Los campos que ya usan las flechas (número, rango, fecha y hora, opciones de radio, listas y áreas de texto) las conservan; Tab sigue funcionando igual. Con virtualización, la tabla se desplaza hasta la fila de destino. Una ayuda oculta explica las teclas a los lectores de pantalla (`labels.cellNavigationHint`). Desactívalo con `cellNavigation={false}`; en `Table` puedes activarlo con `cellNavigation`.
 
 ```jsx

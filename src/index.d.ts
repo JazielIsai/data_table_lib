@@ -326,7 +326,27 @@ export interface TableProps<Row extends TableRow = TableRow> extends BaseProps<R
   /** Legacy alias of actions. */
   getButtons?: TableAction<Row>[];
 }
+/** Any [Standard Schema](https://standardschema.dev): Zod ≥ 3.24, Valibot ≥ 1.0, ArkType ≥ 2. */
+export interface TableRowSchema {
+  readonly '~standard': {
+    readonly version: 1;
+    readonly vendor: string;
+    readonly validate: (value: unknown) => TableRowSchemaResult | Promise<TableRowSchemaResult>;
+  };
+}
+export interface TableRowSchemaResult {
+  readonly value?: unknown;
+  readonly issues?: ReadonlyArray<{
+    readonly message: string;
+    readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }>;
+  }>;
+}
 export interface TableEditProps<Row extends TableRow = TableRow> extends BaseProps<Row> {
+  /**
+   * Validates the whole draft row in save mode. Messages show on fields already edited and on every
+   * field after Save; onSave receives the draft with the schema's converted values.
+   */
+  rowSchema?: TableRowSchema;
   editMode?: 'immediate' | 'save';
   onSave?: (draft: Row, originalRow: Row) => void | Promise<void>;
   onCancel?: (originalRow: Row) => void;
