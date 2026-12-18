@@ -134,9 +134,11 @@ Quien usa la tabla puede guardar su configuración actual (búsqueda, filtros, o
 
 - `viewsKey` muestra el menú «Vistas» para guardar, aplicar y eliminar vistas con nombre. Se guardan en `localStorage` bajo esa clave.
 - `shareableViews` añade «Copiar enlace» y aplica la vista del enlace cuando la tabla se monta. El enlace solo cambia el parámetro `?view=` y conserva la ruta, los demás parámetros y el hash. Usa `shareableViews={{ param: 'v' }}` si hay dos tablas en la misma página.
-- `syncViewToUrl` mantiene la vista en la dirección mientras se usa la tabla, con `history.replaceState` y sin añadir entradas al historial. Está apagado por defecto: si tu aplicación usa un router (React Router, Next) que reescribe la URL, prefiere `shareableViews` o controla la vista tú.
+- `syncViewToUrl` mantiene la vista en la dirección mientras se usa la tabla, con `history.replaceState` y sin añadir entradas al historial. Está apagado por defecto: si tu aplicación usa un router (React Router, Next) que reescribe la URL, prefiere `shareableViews` o controla la vista tú. Cuando la vista vuelve a su estado inicial, el parámetro desaparece de la URL; ir atrás o adelante en el historial aplica la vista de esa entrada, y saltar a un `#ancla` no deshace cambios recientes.
 
-El enlace solo lleva el estado, no las filas. Con `manualFiltering`, `manualSorting` o `manualPagination`, al aplicar una vista la tabla llama `onSearchChange`, `onFiltersChange` y `onSortChange` para que pidas los datos de nuevo. La paginación y la selección no forman parte de la vista.
+El enlace solo lleva el estado, no las filas. Con `manualFiltering`, `manualSorting` o `manualPagination`, al aplicar una vista la tabla llama `onSearchChange`, `onFiltersChange` y `onSortChange` para que pidas los datos de nuevo. La paginación y la selección no forman parte de la vista; al aplicar una vista, la tabla vuelve a la primera página con una sola llamada a `onPaginationChange`. Si la tabla no puede mostrar galería, el enlace no incluye la presentación.
+
+Precedencia al montar: el enlace compartido gana sobre todo. `defaultView` sólo rellena lo que quien usa la tabla no ha guardado: si ya existen preferencias en `columnPreferencesKey` o `layoutPreferencesKey`, se respetan. Con `view` controlada, `onViewChange` recibe al montar la vista del enlace para que la aplicación la adopte. Un valor controlado sin su callback (por ejemplo `sort` sin `onSortChange`) no cambia ni se reporta en `onViewChange`.
 
 Una vista que no coincide con las columnas actuales se ajusta sola: se ignoran las columnas desconocidas, las nuevas aparecen al final y nunca se ocultan columnas con `hideable: false`. Un enlace inválido o de otra versión se ignora.
 
@@ -158,7 +160,7 @@ const [view, setView] = useState(() => decodeView(savedText) ?? {});
 | `shareableViews` | `boolean \| { param?: string }` | «Copiar enlace» y lectura del enlace al montar. |
 | `syncViewToUrl` | `boolean` | Refleja la vista en la URL en vivo. |
 | `view`, `onViewChange` | `TableView`, función | Vista controlada; `onViewChange` recibe la vista completa. |
-| `defaultView` | `TableView` | Vista inicial no controlada. |
+| `defaultView` | `TableView` | Vista inicial no controlada; no pisa preferencias guardadas. |
 
 ## Página de presentación
 
