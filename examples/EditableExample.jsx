@@ -13,8 +13,30 @@ const columns = [
     field: 'team', headerName: 'Equipo', type: 'select',
     options: ['Diseño', 'Desarrollo', 'Producto'].map((value) => ({ value, label: value }))
   },
-  { field: 'status', headerName: 'Estado' }
+  { field: 'status', headerName: 'Estado' },
+  // Arrastra una imagen a la celda o usa «Subir foto». Esta subida es simulada: en tu app,
+  // `upload` enviaría el archivo a tu servidor o usaría cloudinaryUpload/xhrUpload.
+  { field: 'photo', headerName: 'Foto', type: 'image', removable: true,
+    maxSize: 8 * 1024 * 1024, upload: simulatedUpload }
 ];
+
+function simulatedUpload(file, { onProgress, signal }) {
+  return new Promise((resolve, reject) => {
+    let progress = 0;
+    const timer = setInterval(() => {
+      progress = Math.min(1, progress + 0.2);
+      onProgress(progress);
+      if (progress === 1) {
+        clearInterval(timer);
+        resolve({ src: URL.createObjectURL(file), alt: file.name });
+      }
+    }, 150);
+    signal.addEventListener('abort', () => {
+      clearInterval(timer);
+      reject(new DOMException('Cancelada', 'AbortError'));
+    });
+  });
+}
 
 // Un esquema de Zod valida la fila completa y convierte el texto de los inputs en números.
 const productSchema = z.object({
