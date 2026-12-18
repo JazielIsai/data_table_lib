@@ -120,3 +120,12 @@ export function RouterView({ params, setParams }: { params: URLSearchParams;
 }
 // @ts-expect-error onChange is required
 export const MissingChange = () => <Table rows={[]} syncViewToUrl={{ value: null }} />;
+
+import { toXlsx } from '@isai_dev/data_table_lib/xlsx';
+export const ExcelTable = () => <Table columns={[{ field: 'name' }]} rows={[]}
+  csvExport={{ formats: ['csv', 'xlsx'], sheetName: 'Ventas', onExport: (rows, context) => {
+    const format: 'csv' | 'xlsx' = context.format;
+    return format === 'xlsx' ? toXlsx(rows, context.columns) : undefined;
+  } }} />;
+// @ts-expect-error only csv and xlsx
+export const BadFormat = () => <Table rows={[]} csvExport={{ formats: ['pdf'] }} />;

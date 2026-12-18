@@ -42,6 +42,21 @@ test('a Zod schema checks the whole row and saves converted numbers', async ({ p
   await expect(page.getByText('Se guardó Lámpara: precio number 45')).toBeVisible();
 });
 
+test('the basic example downloads an Excel file', async ({ page }, testInfo) => {
+  await page.goto('./');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Exportar Excel' }).click()
+  ]);
+  expect(download.suggestedFilename()).toBe('personas.xlsx');
+  const file = testInfo.outputPath('personas.xlsx');
+  await download.saveAs(file);
+  const { readFile } = await import('node:fs/promises');
+  const bytes = await readFile(file);
+  expect(bytes.subarray(0, 2).toString()).toBe('PK');
+  expect(bytes.includes(Buffer.from('xl/worksheets/sheet1.xml'))).toBe(true);
+});
+
 test('gallery and editable table have no detectable accessibility violations', async ({ page }) => {
   await page.goto('./');
   for (const index of [1, 4]) {

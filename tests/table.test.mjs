@@ -1577,3 +1577,99 @@ test('with React Router the view survives the app changing other search paramete
     window.history.replaceState(null, '', '/');
   }
 });
+
+/** Reads a stored zip into { name: text } without any library. */
+function readStoredZip(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const files = {};
+  let offset = 0;
+  while (view.getUint32(offset, true) === 0x04034b50) {
+    assert.equal(view.getUint16(offset + 8, true), 0, 'stored entry');
+    const size = view.getUint32(offset + 18, true);
+    const nameLength = view.getUint16(offset + 26, true);
+    const name = new TextDecoder().decode(bytes.subarray(offset + 30, offset + 30 + nameLength));
+    const start = offset + 30 + nameLength;
+    files[name] = new TextDecoder().decode(bytes.subarray(start, start + size));
+    offset = start + size;
+  }
+  return files;
+}
+
+async function captureDownloads(run) {
+  const originalCreate = URL.createObjectURL;
+  const originalRevoke = URL.revokeObjectURL;
+  const originalClick = dom.window.HTMLAnchorElement.prototype.click;
+  const blobs = [];
+  const downloads = [];
+  URL.createObjectURL = (blob) => { blobs.push(blob); return `blob:${blobs.length}`; };
+  URL.revokeObjectURL = () => {};
+  dom.window.HTMLAnchorElement.prototype.click = function () {
+    downloads.push({ filename: this.download, blob: blobs[Number(this.href.split(':').at(-1)) - 1] });
+  };
+  try {
+    await run(downloads);
+  } finally {
+    URL.createObjectURL = originalCreate;
+    URL.revokeObjectURL = originalRevoke;
+    dom.window.HTMLAnchorElement.prototype.click = originalClick;
+  }
+}
+
+test('Excel export writes typed cells, keeps formulas as text and names the file .xlsx', async () => {
+  await captureDownloads(async (downloads) => {
+    render(h(Table, { columns: [{ field: 'name', headerName: 'Nombre' }, { field: 'price', headerName: 'Precio' },
+      { field: 'qty', headerName: 'Cantidad', type: 'number' }, { field: 'day', headerName: 'Día', type: 'date' },
+      { field: 'ok', headerName: 'Activo' }],
+    rows: [{ id: 1, name: '=SUM(1,2) & <b>', price: 12.5, qty: '3', day: '2026-12-18', ok: true }],
+    csvExport: { formats: ['csv', 'xlsx'], filename: 'ventas.csv', sheetName: 'Ventas' } }));
+    assert.ok(screen.getByRole('button', { name: 'Exportar CSV' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }));
+    await waitFor(() => assert.equal(downloads.length, 1));
+    assert.equal(downloads[0].filename, 'ventas.xlsx');
+    assert.equal(downloads[0].blob.type, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const files = readStoredZip(new Uint8Array(await downloads[0].blob.arrayBuffer()));
+    assert.ok(files['xl/workbook.xml'].includes('name="Ventas"'));
+    const sheet = files['xl/worksheets/sheet1.xml'];
+    assert.ok(sheet.includes('<c r="A1" t="inlineStr" s="1"><is><t xml:space="preserve">Nombre</t>'), 'bold header');
+    assert.ok(sheet.includes('state="frozen"'));
+    assert.ok(sheet.includes('<t xml:space="preserve">=SUM(1,2) &amp; &lt;b&gt;</t>'), 'formula stays text');
+    assert.ok(sheet.includes('<c r="B2"><v>12.5</v></c>'));
+    assert.ok(sheet.includes('<c r="C2"><v>3</v></c>'), 'numeric text in a number column');
+    assert.ok(sheet.includes('<c r="D2" s="2"><v>46374</v></c>'), '2026-12-18 as an Excel date');
+    assert.ok(sheet.includes('<c r="E2" t="b"><v>1</v></c>'));
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
+    await waitFor(() => assert.equal(downloads.length, 2));
+    assert.equal(downloads[1].filename, 'ventas.csv');
+  });
+});
+
+test('onExport learns the format, and a returned filename is kept as given', async () => {
+  await captureDownloads(async (downloads) => {
+    const formats = [];
+    render(h(Table, { columns: [{ field: 'name' }], rows: [{ id: 1, name: 'Ana' }],
+      csvExport: { formats: ['xlsx'], filename: 'datos', onExport: (rows, context) => {
+        formats.push(context.format);
+        return context.format === 'xlsx' ? new Blob(['x']) : undefined;
+      } } }));
+    assert.equal(screen.queryByRole('button', { name: 'Exportar CSV' }), null);
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }));
+    await waitFor(() => assert.equal(downloads.length, 1));
+    assert.deepEqual(formats, ['xlsx']);
+    assert.equal(downloads[0].filename, 'datos.xlsx');
+  });
+  cleanup();
+  await captureDownloads(async (downloads) => {
+    render(h(Table, { columns: [{ field: 'name' }], rows: [], csvExport: { onExport: () =>
+      ({ blob: new Blob(['x']), filename: 'informe.pdf' }) } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
+    await waitFor(() => assert.equal(downloads[0]?.filename, 'informe.pdf'));
+  });
+});
+
+test('the core bundle loads the Excel writer only on demand', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const core = await readFile(new URL('../dist/index.js', import.meta.url), 'utf8');
+  assert.ok(!core.includes('spreadsheetml.styles'), 'writer is not in the core');
+  const { toXlsx } = require('../dist/xlsx.cjs');
+  assert.ok(toXlsx([], []) instanceof Blob);
+});
