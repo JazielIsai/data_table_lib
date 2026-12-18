@@ -520,6 +520,9 @@ Los enlaces de vistas compartidas y las vistas guardadas rechazan datos malforma
 | `columnPreferencesKey` | `string` | Guarda preferencias de columnas en `localStorage`. |
 | `resizableColumns`, `columnWidths`, `defaultColumnWidths`, `onColumnWidthsChange` | booleano, mapa de anchos, mapa, función | Ajuste del ancho con puntero o flechas. `columnWidths` permite controlarlo desde la aplicación; la clave de preferencias guarda los anchos locales. |
 | `pinActions` | `boolean` | Mantiene la columna de acciones pegada al borde derecho durante el desplazamiento horizontal. |
+| `colorScheme` | `'auto'`, `'light'` o `'dark'` | Modo de color. `auto` sigue al sistema y a `.dark`/`.light` en un ancestro. |
+| `classNames` | objeto | Clases extra para `root`, `toolbar`, `table`, `headerCell`, `row`, `cell` y `pagination` (texto o función). |
+| `imageLoader` | función | Arma `srcSet` de las fotos con Cloudinary, Imgix, Next u otro CDN. |
 | `csvExport` | objeto | Muestra «Exportar CSV». Configura `filename`, `scope` (`filtered`, `page` o `selected`), `formats` (`csv`, `xlsx`, `print`), `sheetName`, `print` y opcionalmente `onExport(rows, context)`. |
 | `loading`, `error`, `onRetry`, `refreshing` | `boolean`, `ReactNode`, función, `boolean` | Estado de carga y aviso de error. `onRetry` añade **Reintentar** junto al error; `refreshing` atenúa las filas visibles mientras llegan datos nuevos. |
 | `emptyMessage`, `loadingMessage` | `ReactNode` | Textos de estado. |
@@ -595,13 +598,60 @@ Con `'print'` en `formats` aparece «Imprimir / PDF» (`labels.exportPrint`). Ab
 
 Para armar tu propia interfaz, `parseCsv(text)` devuelve filas de texto y `fromXlsx(file)` de `@isai_dev/data_table_lib/xlsx` devuelve filas con sus tipos.
 
+## Temas, Tailwind y shadcn/ui
+
+Toda la apariencia sale de variables CSS en `.dt-container`, así que la tabla se adapta a tu app sin compilar nada.
+
+**Con shadcn/ui o Tailwind**, importa un tema después del CSS base:
+
+```js
+import '@isai_dev/data_table_lib/style.css';
+import '@isai_dev/data_table_lib/themes/shadcn.css';    // shadcn con Tailwind v4 (colores oklch)
+// import '@isai_dev/data_table_lib/themes/shadcn-v3.css'; // shadcn con Tailwind v3 (variables HSL)
+// import '@isai_dev/data_table_lib/themes/tailwind.css';  // Tailwind v4 sin shadcn (zinc y blue)
+```
+
+- **shadcn:** la tabla usa tus `--card`, `--foreground`, `--muted`, `--border`, `--primary`, `--ring`, `--destructive`, `--radius` y `--font-sans`. Si cambias de tema de shadcn, la tabla cambia con él, y el modo oscuro sigue la clase `.dark` como el resto de tu app.
+- **Tailwind:** usa tus variables del tema (`--color-zinc-*`, `--color-blue-600`, `--color-red-*`, `--radius-lg`, `--font-sans`) y, si alguna no existe, los valores por defecto de Tailwind.
+
+**Modo oscuro.** Por defecto (`colorScheme="auto"`) la tabla sigue el sistema, pero obedece a `.dark` o `[data-theme="dark"]` en cualquier elemento de arriba, y a `.light` o `[data-theme="light"]` para quedarse en claro; así funciona con `next-themes`. `colorScheme="light"` o `"dark"` la fija.
+
+**Variables.** Redefínelas en `.dt-container` (o en una clase tuya) para ajustar cualquier cosa:
+
+| Variable | Para qué |
+| --- | --- |
+| `--dt-surface`, `--dt-surface-hover` | Fondo y fondo al pasar o en grupos |
+| `--dt-text`, `--dt-secondary` | Texto y texto secundario |
+| `--dt-separator` | Bordes y líneas |
+| `--dt-accent`, `--dt-on-accent` | Botón principal, selección, casillas y su texto encima |
+| `--dt-focus` | Anillo de foco (por defecto, el acento) |
+| `--dt-danger`, `--dt-danger-text`, `--dt-danger-surface` | Errores de campos, acciones peligrosas y avisos |
+| `--dt-radius` | Radio base; controles, paneles y diálogos se ajustan solos |
+| `--dt-font`, `--dt-font-size` | Familia y tamaño de letra |
+| `--dt-shadow`, `--dt-shadow-raised`, `--dt-shadow-dialog`, `--dt-backdrop`, `--dt-backdrop-photo` | Sombras y fondo de diálogos |
+
+Los colores por defecto usan `light-dark()`, así que una regla tuya puede dar ambos: `--dt-accent: light-dark(#7c3aed, #a78bfa)`. Los navegadores sin `light-dark()` reciben los colores de siempre.
+
+**Clases de Tailwind en partes de la tabla** con `classNames`:
+
+```jsx
+<Table classNames={{
+  root: 'shadow-sm', toolbar: 'gap-3', table: 'text-sm', pagination: 'border-t',
+  headerCell: (column) => column.field === 'precio' ? 'text-right' : undefined,
+  row: (row) => row.estado === 'Inactivo' ? 'opacity-60' : undefined,
+  cell: (row, column) => column.field === 'precio' && row.precio > 1000 ? 'font-semibold' : undefined
+}} ... />
+```
+
+Para botones, controles y otras piezas, usa sus clases estables (`.dt-button`, `.dt-control`, `.dt-primary`, `.dt-gallery-card`…) desde tu CSS (`.dt-button { @apply rounded-full; }`) o con variantes en `classNames.root` (`'[&_.dt-button]:rounded-full'`).
+
 ## Diseño, accesibilidad y desarrollo
 
 El estilo usa tipografía del sistema, separadores discretos, modo oscuro y foco visible. Sigue principios de las [Human Interface Guidelines para listas y tablas](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [color](https://developer.apple.com/design/human-interface-guidelines/color) y [accesibilidad](https://developer.apple.com/design/human-interface-guidelines/accessibility). Es una implementación web inspirada en esas pautas, no un componente oficial de Apple.
 
 Los encabezados anuncian el estado de ordenamiento con `aria-sort`; controles y errores tienen etiquetas; la carga y los cambios de página se anuncian. Los botones, inputs y casillas funcionan con teclado. En pantallas estrechas, la tabla se desplaza horizontalmente. Usa IDs estables para que selección y borradores sobrevivan al ordenamiento y la paginación.
 
-El CSS sólo usa clases `.dt-*`. Personaliza `--dt-surface`, `--dt-surface-hover`, `--dt-text`, `--dt-secondary`, `--dt-separator`, `--dt-accent` y `--dt-on-accent` en el contenedor. `npm run build` genera ESM, CommonJS, tipos y CSS en `dist/`. React es una dependencia par y no se incluye en el paquete.
+El CSS sólo usa clases `.dt-*` y variables `--dt-*` (ver «Temas, Tailwind y shadcn/ui»). `npm run build` genera ESM, CommonJS, tipos y CSS en `dist/`. React es una dependencia par y no se incluye en el paquete.
 
 La matriz de CI ejecuta pruebas con React 18 y 19 sobre Node 22, 24 y 26. Las dependencias de desarrollo se fijan a versiones exactas en `package-lock.json`; el paquete publicado sólo exige React y React DOM como dependencias par.
 
