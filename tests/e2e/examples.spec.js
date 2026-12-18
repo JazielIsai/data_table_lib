@@ -74,8 +74,8 @@ test('virtualized gallery keeps the DOM bounded and the viewer crosses the whole
 
 test('remote example loads pages, searches and reloads with a single loadRows function', async ({ page }) => {
   await page.goto('./');
-  const remote = page.locator('main > section').nth(2);
-  const table = remote.getByRole('table', { name: 'Datos remotos' });
+  const remote = page.locator('main > section').nth(2).locator('.dt-container').first();
+  const table = remote.getByRole('table', { name: 'Datos remotos', exact: true });
   await expect(table.getByRole('cell', { name: 'Ana', exact: true })).toBeVisible();
   await expect(remote.getByText('1–10 de 12')).toBeVisible();
   await remote.getByRole('button', { name: 'Siguiente' }).click();
@@ -83,12 +83,28 @@ test('remote example loads pages, searches and reloads with a single loadRows fu
   await remote.getByRole('searchbox', { name: 'Buscar en la tabla' }).fill('Mar');
   await expect(table.getByRole('cell', { name: 'Marta', exact: true })).toBeVisible();
   await expect(remote.getByText('1–1 de 1')).toBeVisible();
-  await remote.getByRole('button', { name: 'Recargar datos' }).click();
+  await page.getByRole('button', { name: 'Recargar datos' }).click();
   await expect(table).toHaveAttribute('aria-busy', 'true');
   await expect(table).toHaveAttribute('aria-busy', 'false');
   await expect(table.getByRole('cell', { name: 'Marta', exact: true })).toBeVisible();
   const accessibility = await new AxeBuilder({ page }).include('main > section:nth-of-type(3) .dt-container').analyze();
   expect(accessibility.violations).toEqual([]);
+});
+
+test('cached remote example shows a seen page at once and refreshes on invalidation', async ({ page }) => {
+  await page.goto('./');
+  const cached = page.locator('main > section').nth(2).locator('.dt-container').nth(1);
+  const table = cached.getByRole('table', { name: 'Datos remotos con caché' });
+  await expect(table.getByRole('cell', { name: 'Ana', exact: true })).toBeVisible();
+  await cached.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(table.getByRole('cell', { name: 'Lucía', exact: true })).toBeVisible();
+  await cached.getByRole('button', { name: 'Anterior' }).click();
+  // From the cache: no loading state in between.
+  await expect(table.getByRole('cell', { name: 'Ana', exact: true })).toBeVisible({ timeout: 100 });
+  await page.getByRole('button', { name: 'Invalidar la caché' }).click();
+  await expect(table).toHaveAttribute('aria-busy', 'true');
+  await expect(table).toHaveAttribute('aria-busy', 'false');
+  await expect(table.getByRole('cell', { name: 'Ana', exact: true })).toBeVisible();
 });
 
 test('arrow keys move through a virtualized editable table', async ({ page }) => {

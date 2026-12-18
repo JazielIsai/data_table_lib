@@ -77,3 +77,26 @@ export const viewExamples = <>
   <TableEdit columns={columns} rows={people} defaultView={{ search: 'Ana' }} shareableViews cellNavigation={false}
     labels={{ cellNavigationHint: (saveMode) => (saveMode ? "Keys and save" : "Keys") }} />
 </>;
+
+import { useQueryRows } from '@isai_dev/data_table_lib/query';
+import { useSwrRows } from '@isai_dev/data_table_lib/swr';
+
+type Product = { id: number; name: string; price: number };
+const fetchProducts = async (query: import('@isai_dev/data_table_lib').TableRowsQuery,
+  { signal }: { signal: AbortSignal }) => {
+  void signal;
+  return { rows: [] as Product[], total: query.pageSize };
+};
+export function QueryProducts() {
+  const table = useQueryRows<Product>({ queryKey: ['products'], queryFn: fetchProducts, pageSize: 20,
+    queryOptions: { staleTime: 1000 } });
+  const first: Product | undefined = table.rows[0];
+  void first;
+  return <Table<Product> columns={[{ field: 'name' }]} {...table} searchable />;
+}
+export function SwrProducts() {
+  const table = useSwrRows<Product>({ key: 'products', fetcher: fetchProducts });
+  return <TableEdit<Product> columns={[{ field: 'name', type: 'text' }]} {...table} />;
+}
+// @ts-expect-error queryFn is required
+useQueryRows({ queryKey: ['x'] });
