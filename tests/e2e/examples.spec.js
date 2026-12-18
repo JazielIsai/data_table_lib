@@ -218,3 +218,40 @@ test('arrow keys move through a virtualized editable table', async ({ page }) =>
   const accessibility = await new AxeBuilder({ page }).include('.dt-container').analyze();
   expect(accessibility.violations).toEqual([]);
 });
+
+test('dark mode follows the system, a .dark or .light class, and the shadcn theme', async ({ page }) => {
+  const { readFile } = await import('node:fs/promises');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('./');
+  const background = () => page.locator('.dt-container').first()
+    .evaluate((element) => getComputedStyle(element).backgroundColor);
+  const setClass = (name) => page.evaluate((value) => { document.documentElement.className = value; }, name);
+  await expect.poll(background).toBe('rgb(255, 255, 255)');
+  await setClass('dark');
+  await expect.poll(background).toBe('rgb(28, 28, 30)');
+  await setClass('');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(background).toBe('rgb(28, 28, 30)');
+  await setClass('light');
+  await expect.poll(background).toBe('rgb(255, 255, 255)');
+
+  // A shadcn app: its variables on :root and .dark, plus our theme file.
+  await setClass('');
+  await page.addStyleTag({ content: `:root { --card: rgb(250, 250, 249); --card-foreground: rgb(12, 10, 9);
+    --border: rgb(231, 229, 228); --primary: rgb(28, 25, 23); --primary-foreground: #fff; --muted: rgb(245, 245, 244);
+    --muted-foreground: rgb(120, 113, 108); --destructive: rgb(220, 38, 38); --ring: rgb(168, 162, 158); --radius: 4px; }
+    .dark { --card: rgb(28, 25, 23); --card-foreground: rgb(250, 250, 249); }` });
+  await page.addStyleTag({ content: await readFile('dist/themes/shadcn.css', 'utf8') });
+  const look = () => page.locator('.dt-container').first().evaluate((element) => {
+    const style = getComputedStyle(element);
+    return [style.backgroundColor, style.borderTopLeftRadius, style.colorScheme];
+  });
+  // The system is dark, but shadcn only goes dark with the class.
+  await expect.poll(look).toEqual(['rgb(250, 250, 249)', '4px', 'light']);
+  await setClass('dark');
+  await expect.poll(look).toEqual(['rgb(28, 25, 23)', '4px', 'dark']);
+  const button = await page.locator('.dt-container .dt-button').first()
+    .evaluate((element) => getComputedStyle(element).borderTopLeftRadius);
+  expect(button).toBe('0px');
+});
+
