@@ -160,3 +160,17 @@ export const Loaders = () => <>
 </>;
 // @ts-expect-error cloudName is required
 export const NoCloud = cloudinaryLoader({});
+
+import { cloudinaryUpload, xhrUpload } from '@isai_dev/data_table_lib/images';
+export const Uploading = () => <TableEdit<Product> rows={[]} columns={[
+  { field: 'name', type: 'image', removable: true, maxSize: 1024, accept: 'image/png',
+    upload: async (file, { row, onProgress, signal }) => {
+      onProgress(0.5);
+      void row.name; void signal.aborted; void file.size;
+      return { src: 'x.png', width: 1, height: 1 };
+    } },
+  { field: 'name', type: 'image', upload: cloudinaryUpload({ cloudName: 'demo', uploadPreset: 'p' }) },
+  { field: 'name', type: 'image', upload: xhrUpload({ url: '/api', parse: (response) => String(response) }) }
+]} />;
+// @ts-expect-error upload must resolve to a value
+export const BadUpload = () => <TableEdit rows={[]} columns={[{ field: 'a', type: 'image', upload: () => 1 }]} />;
