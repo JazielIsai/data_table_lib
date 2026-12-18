@@ -521,6 +521,27 @@ El CSV integrado contiene las columnas visibles, omite botones y protege los val
 
 Con `formats: ['csv', 'xlsx']` aparecen «Exportar CSV» y «Exportar Excel» (`labels.exportXlsx`). El archivo de Excel no necesita dependencias: un escritor pequeño se descarga sólo al exportar, así que el paquete principal no crece. Tiene una hoja (`sheetName`, por defecto «Datos») con el encabezado en negritas y fijo, y el ancho de cada columna según su contenido. Los números, booleanos y valores `Date` conservan su tipo; en columnas `type: 'number'` el texto numérico pasa a número, y en columnas `date` o `datetime-local` los textos `AAAA-MM-DD` y `AAAA-MM-DDTHH:mm` pasan a fechas de Excel. El resto es texto, que Excel nunca evalúa como fórmula. El archivo va sin comprimir. `filename` puede ir sin extensión: cada formato añade la suya y reemplaza `.csv` o `.xlsx`. `onExport` recibe `context.format`; si devuelve `{ blob, filename }`, ese nombre se usa tal cual. Fuera de la tabla, `toXlsx(rows, columns, { sheetName })` de `@isai_dev/data_table_lib/xlsx` devuelve un `Blob`.
 
+## Importar CSV o Excel
+
+`rowImport` añade «Importar» a `Table` y `TableEdit`. Quien usa la tabla elige un archivo `.csv` o `.xlsx`, revisa una vista previa y confirma; tu aplicación recibe sólo las filas válidas, ya convertidas, y decide cómo guardarlas.
+
+```jsx
+<TableEdit columns={columns} rows={rows} editMode="save" rowSchema={schema}
+  rowImport={{ onImport: async (nuevas) => {
+    await api.crear(nuevas);
+    setRows((actuales) => [...actuales, ...nuevas]);
+  } }} />
+```
+
+- **Columnas:** cada columna del archivo se empareja sola con una de la tabla por `headerName` o `field`, sin importar mayúsculas ni acentos. En el diálogo puedes cambiar el emparejamiento o elegir «No importar». Las columnas de botón y de archivo no se importan.
+- **Conversión:** `number` y `range` aceptan `1234.5`, `1.234,5` o `12,5`; `checkbox` y `switch` aceptan sí/no, x, 1/0 o true/false; `date` acepta `AAAA-MM-DD` y `DD/MM/AAAA`; `select` y `radio` aceptan el valor o la etiqueta de la opción; `checkbox-group` separa con `,` o `;`.
+- **Validación:** se aplican `validate` de cada columna y `rowImport.schema`. En `TableEdit`, si no hay `schema`, se usa `rowSchema` (Zod, Valibot o ArkType). Las filas con error aparecen marcadas con su mensaje y se omiten al agregar.
+- **CSV:** detecta coma, punto y coma (Excel en español) o tabulador, entiende comillas y saltos de línea dentro de ellas, y quita el apóstrofo que la exportación pone ante `=`, `+`, `-` o `@`, así que exportar e importar es un viaje redondo.
+- **Excel:** lee la primera hoja de un `.xlsx`, con texto, números, booleanos y fechas (incluidos formatos personalizados y el calendario de 1904). El lector se descarga sólo al importar y usa `DecompressionStream`, disponible en los navegadores actuales.
+- **Límites y errores:** `maxSize` en bytes (10 MB por defecto) y `formats: ['csv']` para aceptar sólo CSV. Si `onImport` lanza un error, el diálogo sigue abierto y lo muestra.
+
+Para armar tu propia interfaz, `parseCsv(text)` devuelve filas de texto y `fromXlsx(file)` de `@isai_dev/data_table_lib/xlsx` devuelve filas con sus tipos.
+
 ## Diseño, accesibilidad y desarrollo
 
 El estilo usa tipografía del sistema, separadores discretos, modo oscuro y foco visible. Sigue principios de las [Human Interface Guidelines para listas y tablas](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [color](https://developer.apple.com/design/human-interface-guidelines/color) y [accesibilidad](https://developer.apple.com/design/human-interface-guidelines/accessibility). Es una implementación web inspirada en esas pautas, no un componente oficial de Apple.
