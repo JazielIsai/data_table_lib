@@ -1,7 +1,8 @@
+import { joinClasses } from './classNames.js';
 /** Range, rows per page and previous/next buttons. */
-export function TablePagination({ words, total, pageIndex, pageSize, maxPage, loading, changePage, previousLabel, nextLabel }) {
+export function TablePagination({ className, words, total, pageIndex, pageSize, maxPage, loading, changePage, previousLabel, nextLabel }) {
   return (
-<div className="dt-pagination">
+<div className={joinClasses('dt-pagination', className)}>
       <span aria-live="polite">{words.range(total === 0 ? 0 : pageIndex * pageSize + 1,
         Math.min((pageIndex + 1) * pageSize, total), total)}</span>
       <div className="dt-page-actions">

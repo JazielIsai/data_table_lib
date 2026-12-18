@@ -32,6 +32,15 @@ export interface TableImageValue {
 }
 /** Builds the URL of a photo at a width, like next/image's loader. */
 export type TableImageLoader = (image: { src: string; width: number; quality?: number }) => string;
+export interface TableClassNames<Row extends TableRow = TableRow> {
+  root?: string;
+  toolbar?: string;
+  table?: string;
+  headerCell?: string | ((column: TableColumn<Row>) => string | undefined);
+  row?: string | ((row: Row, index: number) => string | undefined);
+  cell?: string | ((row: Row, column: TableColumn<Row>) => string | undefined);
+  pagination?: string;
+}
 export interface TableOption { value: string | number; label: ReactNode }
 export interface TableColumn<Row extends TableRow = TableRow> {
   field: string;
@@ -369,6 +378,10 @@ interface BaseProps<Row extends TableRow> {
   onColumnWidthsChange?: (widths: Record<string, number>) => void;
   pinActions?: boolean;
   csvExport?: TableCsvExport<Row>;
+  /** «auto» follows the system and .dark / .light (or [data-theme]) on an ancestor. */
+  colorScheme?: 'auto' | 'light' | 'dark';
+  /** Extra classes (Tailwind utilities, for example) on parts of the table. */
+  classNames?: TableClassNames<Row>;
   /** Builds resized copies of photos (Cloudinary, Imgix, Next…) for every image column. */
   imageLoader?: TableImageLoader;
   rowImport?: TableRowImport<Row>;

@@ -1,11 +1,13 @@
 import { useRef } from 'react';
 import { ActionIcon } from './ActionIcon.jsx';
+import { joinClasses } from './classNames.js';
 import { ColumnControls } from './ColumnControls.jsx';
 import { ViewMenu } from './ViewMenu.jsx';
 import { normalizeView, upsertSavedView, viewsEqual } from './viewState.js';
 
 /** Search, layout, image size, columns, views and export controls above the table. */
 export function TableToolbar({
+  toolbarClassName,
   words, searchPlaceholder, search, changeSearch, showSearch, showLayoutControl, layout,
   controlledLayout, onLayoutChange, changeLayout, showImageViewControl, imageView,
   controlledImageView, onImageViewChange, changeImageView, showColumnControl, customizableColumns,
@@ -16,7 +18,7 @@ export function TableToolbar({
 }) {
   const fileRef = useRef(null);
   return (
-<div className="dt-toolbar">
+<div className={joinClasses('dt-toolbar', toolbarClassName)}>
       {showSearch && <label className="dt-search-label">
         <span className="dt-visually-hidden">{words.search}</span>
         <input className="dt-control dt-search" type="search" value={search ?? ''}
