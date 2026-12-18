@@ -46,7 +46,7 @@ export function DataTable({
   allowLayoutChange = false, layoutPreferencesKey, gallery = {},
   view: controlledView, defaultView, onViewChange, viewsKey,
   shareableViews = false, syncViewToUrl = false,
-  loading: loadingProp = false, error, loadingMessage: customLoadingMessage,
+  loading: loadingProp = false, error, onRetry, refreshing: refreshingProp = false, loadingMessage: customLoadingMessage,
   editMode = 'immediate', onSave, onCancel, cellNavigation,
   previousLabel: customPreviousLabel, nextLabel: customNextLabel,
   saveLabel: customSaveLabel, cancelLabel: customCancelLabel,
@@ -117,6 +117,7 @@ export function DataTable({
   const manualPagination = manualPaginationProp || remote.enabled;
   const paginationEnabled = paginationProp || remote.enabled;
   const loading = loadingProp || remote.loading;
+  const refreshing = refreshingProp || remote.refreshing;
   const saveMode = editable && editMode === 'save';
   const { exporting, exportError, runExport } = useCsvExport({ csvExport, words });
   const { drafts, validation, saving, saveErrors, fileVersions, updateEdit, clearDraft, saveRow } =
@@ -309,7 +310,7 @@ export function DataTable({
   });
 
   return (
-    <div className={`dt-container ${remote.refreshing ? 'dt-refreshing' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
+    <div className={`dt-container ${refreshing ? 'dt-refreshing' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
       lang={activeLocale}>
       {(showSearch || showImageViewControl || showColumnControl || showLayoutControl || showExport || showViewMenu) && <TableToolbar {...{
         words, searchPlaceholder, search, changeSearch, showSearch, showLayoutControl,
@@ -320,11 +321,13 @@ export function DataTable({
         updateSavedViews, applyView, copyViewLink, showExport, exportCsv, loading,
         exporting, csvExport, selected
       }} />}
-      {error && <div className="dt-message dt-error" role="alert">{error}</div>}
-      {remote.error && <div className="dt-message dt-error dt-message-action" role="alert">
-        <span>{remote.error}</span>
-        <button type="button" className="dt-button" onClick={remote.retry}>{words.retry}</button>
-      </div>}
+      {error && !onRetry && <div className="dt-message dt-error" role="alert">{error}</div>}
+      {[remote.error && [remote.error, remote.retry], error && onRetry && [error, onRetry]]
+        .filter(Boolean).map(([message, retry], index) =>
+          <div key={index} className="dt-message dt-error dt-message-action" role="alert">
+            <span>{message}</span>
+            <button type="button" className="dt-button" onClick={retry}>{words.retry}</button>
+          </div>)}
       {exportError && <div className="dt-message dt-error" role="alert">{exportError}</div>}
       {selectable && selected.length > 0 && bulkActionItems.length > 0 &&
         <div className="dt-bulk-bar" role="toolbar" aria-label={words.bulkActions}>
@@ -365,7 +368,7 @@ export function DataTable({
         onImageOpen={(value, row, id) => openImage(value, row, galleryImageColumn, id)}
         loading={loading} loadingMessage={loadingMessage} emptyMessage={emptyMessage}
         scrollResetKey={JSON.stringify([search, filters, sort, pageIndex, pageSize])}
-        refreshing={remote.refreshing}
+        refreshing={refreshing}
         labels={words} />}
       {layout === 'table' && <TableGrid {...{
         virtualEnabled, scrollRef, virtualHeight, fixedLayout, visibleColumns, widthFor,
@@ -378,7 +381,7 @@ export function DataTable({
         editable, saveMode, drafts, saving, validation, saveErrors,
         fileVersions, updateEdit, saveRow, clearDraft, onSave, onCancel,
         saveLabel, cancelLabel, actionItems, legacyEditActions,
-        refreshing: remote.refreshing, scrollToRow,
+        refreshing, scrollToRow,
         cellNavigation: cellNavigation ?? editable
       }} />}
       {showPagination && <TablePagination {...{ words, total, pageIndex, pageSize, maxPage, loading,

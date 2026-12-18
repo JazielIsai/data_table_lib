@@ -302,6 +302,10 @@ interface BaseProps<Row extends TableRow> {
   syncViewToUrl?: boolean;
   loading?: boolean;
   error?: ReactNode;
+  /** Shows «Reintentar» next to `error`. */
+  onRetry?: () => void;
+  /** New data is on its way: the table stays visible and is marked busy. */
+  refreshing?: boolean;
   loadingMessage?: ReactNode;
   previousLabel?: string;
   nextLabel?: string;
