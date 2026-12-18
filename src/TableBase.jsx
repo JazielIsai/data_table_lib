@@ -46,7 +46,7 @@ export function DataTable({
   allowLayoutChange = false, layoutPreferencesKey, gallery = {},
   view: controlledView, defaultView, onViewChange, viewsKey,
   shareableViews = false, syncViewToUrl = false,
-  loading: loadingProp = false, error, onRetry, refreshing: refreshingProp = false, loadingMessage: customLoadingMessage,
+  rowSchema, loading: loadingProp = false, error, onRetry, refreshing: refreshingProp = false, loadingMessage: customLoadingMessage,
   editMode = 'immediate', onSave, onCancel, cellNavigation,
   previousLabel: customPreviousLabel, nextLabel: customNextLabel,
   saveLabel: customSaveLabel, cancelLabel: customCancelLabel,
@@ -90,6 +90,7 @@ export function DataTable({
   const [imagePreview, setImagePreview] = useState(null);
   const scrollRef = useRef(null);
   const pageResetQueued = useRef(false);
+  const visibleFieldsRef = useRef(null);
   const errorPrefix = useId().replace(/:/g, '');
 
   useEffect(() => {
@@ -121,7 +122,7 @@ export function DataTable({
   const saveMode = editable && editMode === 'save';
   const { exporting, exportError, runExport } = useCsvExport({ csvExport, words });
   const { drafts, validation, saving, saveErrors, fileVersions, updateEdit, clearDraft, saveRow } =
-    useRowEditing({ columns, saveMode, onSave: onSave && remote.enabled
+    useRowEditing({ columns, saveMode, rowSchema, visibleFieldsRef, onSave: onSave && remote.enabled
       ? async (draft, originalRow) => { await onSave(draft, originalRow); remote.retry(); }
       : onSave });
   const actionItems = Array.isArray(actions) ? actions : [];
@@ -158,6 +159,7 @@ export function DataTable({
   const showPagination = paginationEnabled || controlledPagination !== undefined;
   const showExport = Boolean(csvExport);
   const showViewMenu = Boolean(viewsKey) || linksEnabled;
+  visibleFieldsRef.current = new Set(visibleColumns.map((column) => String(column.field)));
   const colSpan = visibleColumns.length + (selectable ? 1 : 0) + (hasActions ? 1 : 0);
 
   const processedRows = useMemo(() => {
