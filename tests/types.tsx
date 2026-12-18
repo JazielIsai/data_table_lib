@@ -74,5 +74,6 @@ export const viewExamples = <>
   <Table columns={columns} rows={people} view={sharedView}
     onViewChange={(next: TableView) => { next.search; }} viewsKey="people-views"
     shareableViews={{ param: 'v' }} syncViewToUrl />
-  <TableEdit columns={columns} rows={people} defaultView={{ search: 'Ana' }} shareableViews />
+  <TableEdit columns={columns} rows={people} defaultView={{ search: 'Ana' }} shareableViews cellNavigation={false}
+    labels={{ cellNavigationHint: (saveMode) => (saveMode ? "Keys and save" : "Keys") }} />
 </>;
