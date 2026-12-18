@@ -204,7 +204,7 @@ function App() {
           </div>
           <div className="code-panel">
             <div className="code-panel-heading"><span>Código real · {active.file}</span><CopyButton value={active.code} /></div>
-            <pre><code>{active.code}</code></pre>
+            <pre tabIndex={0} role="region" aria-label={`Código de ${active.file}`}><code>{active.code}</code></pre>
             <p className="code-source-note">Si el archivo importa <code>./assets</code> o <code>./data.js</code>, copia también esos recursos del repositorio.</p>
             <a href={`${repository}/blob/main/examples/${active.file}`} target="_blank" rel="noreferrer">Ver archivo y recursos en GitHub</a>
           </div>
