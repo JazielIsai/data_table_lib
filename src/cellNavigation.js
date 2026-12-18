@@ -134,14 +134,15 @@ export function handleCellKey(event, { rowCount, saveMode, scrollToRow }) {
     const target = { row: next, col, fromRow: row };
     pendingTargets.set(body, target);
     scrollToRow(next);
-    let frames = 0;
+    // Wait by time, not frames: slow machines can take many frames to draw the row.
+    const giveUpAt = performance.now() + 3000;
     const tryFocus = () => {
       if (pendingTargets.get(body) !== target) return;
       const appeared = cellAt(body, next, col);
       if (appeared) {
         pendingTargets.delete(body);
         focusIn(appeared);
-      } else if (frames++ < 20) window.requestAnimationFrame(tryFocus);
+      } else if (performance.now() < giveUpAt) window.requestAnimationFrame(tryFocus);
       else pendingTargets.delete(body);
     };
     window.requestAnimationFrame(tryFocus);
