@@ -482,7 +482,7 @@ Los enlaces de vistas compartidas y las vistas guardadas rechazan datos malforma
 | `columnPreferencesKey` | `string` | Guarda preferencias de columnas en `localStorage`. |
 | `resizableColumns`, `columnWidths`, `defaultColumnWidths`, `onColumnWidthsChange` | booleano, mapa de anchos, mapa, función | Ajuste del ancho con puntero o flechas. `columnWidths` permite controlarlo desde la aplicación; la clave de preferencias guarda los anchos locales. |
 | `pinActions` | `boolean` | Mantiene la columna de acciones pegada al borde derecho durante el desplazamiento horizontal. |
-| `csvExport` | objeto | Muestra «Exportar CSV». Configura `filename`, `scope` (`filtered`, `page` o `selected`), `formats` (`csv`, `xlsx`), `sheetName` y opcionalmente `onExport(rows, context)`. |
+| `csvExport` | objeto | Muestra «Exportar CSV». Configura `filename`, `scope` (`filtered`, `page` o `selected`), `formats` (`csv`, `xlsx`, `print`), `sheetName`, `print` y opcionalmente `onExport(rows, context)`. |
 | `loading`, `error`, `onRetry`, `refreshing` | `boolean`, `ReactNode`, función, `boolean` | Estado de carga y aviso de error. `onRetry` añade **Reintentar** junto al error; `refreshing` atenúa las filas visibles mientras llegan datos nuevos. |
 | `emptyMessage`, `loadingMessage` | `ReactNode` | Textos de estado. |
 | `className` | `string` | Clase adicional del contenedor. |
@@ -520,6 +520,21 @@ Usa `pinned: 'left'` o `pinned: 'right'` en una columna para mantenerla visible 
 El CSV integrado contiene las columnas visibles, omite botones y protege los valores que una hoja de cálculo podría interpretar como fórmulas. `filtered` exporta las filas cargadas tras búsqueda, filtros y ordenamiento; `page` exporta sólo la página actual; `selected` exporta las filas cargadas que estén seleccionadas. Con operaciones delegadas al servidor, estos alcances sólo cubren las filas cargadas. Usa `onExport(rows, context)` para solicitar al servidor un archivo completo; el callback sustituye la descarga integrada. Puede devolver un `Blob` o `{ blob, filename }` para que la librería lo descargue automáticamente. Mientras espera, el botón muestra progreso y bloquea una segunda solicitud; si falla, se muestra un aviso. También puedes devolver `void` y gestionar la descarga desde tu aplicación. `toCsv(rows, columns)` está disponible como utilidad pública para construir el archivo.
 
 Con `formats: ['csv', 'xlsx']` aparecen «Exportar CSV» y «Exportar Excel» (`labels.exportXlsx`). El archivo de Excel no necesita dependencias: un escritor pequeño se descarga sólo al exportar, así que el paquete principal no crece. Tiene una hoja (`sheetName`, por defecto «Datos») con el encabezado en negritas y fijo, y el ancho de cada columna según su contenido. Los números, booleanos y valores `Date` conservan su tipo; en columnas `type: 'number'` el texto numérico pasa a número, y en columnas `date` o `datetime-local` los textos `AAAA-MM-DD` y `AAAA-MM-DDTHH:mm` pasan a fechas de Excel. El resto es texto, que Excel nunca evalúa como fórmula. El archivo va sin comprimir. `filename` puede ir sin extensión: cada formato añade la suya y reemplaza `.csv` o `.xlsx`. `onExport` recibe `context.format`; si devuelve `{ blob, filename }`, ese nombre se usa tal cual. Fuera de la tabla, `toXlsx(rows, columns, { sheetName })` de `@isai_dev/data_table_lib/xlsx` devuelve un `Blob`.
+
+### Imprimir o guardar como PDF
+
+Con `'print'` en `formats` aparece «Imprimir / PDF» (`labels.exportPrint`). Abre el diálogo de impresión del navegador, donde también se puede elegir «Guardar como PDF». No se imprime la página, sino un documento aparte, así que la paginación y la virtualización no importan: salen todas las filas del alcance (`scope`) y, en tablas remotas, todas las que devuelve el servidor.
+
+```jsx
+<Table columns={columns} rows={rows} caption="Pedidos"
+  csvExport={{ formats: ['csv', 'xlsx', 'print'], print: { title: 'Pedidos de diciembre' } }} />
+```
+
+- **Título:** `print.title` o, si no hay, el `caption` de texto. Debajo van el número de filas y la fecha.
+- **Hojas:** A4, horizontal sola con más de 6 columnas (`print.orientation: 'portrait' | 'landscape'` la fuerza), encabezados repetidos en cada hoja y filas que no se parten.
+- **Celdas:** se usa `renderCell` si la columna lo tiene; si no, texto legible: la etiqueta de cada opción, Sí/No, y números y fechas con el idioma de la tabla. Las columnas de imagen salen como miniaturas; se espera a que carguen (hasta 5 s) antes de imprimir.
+- **`onExport`:** recibe `context.format === 'print'`. Si devuelve un arreglo, se imprimen esas filas; si devuelve un `Blob` (por ejemplo un PDF hecho en tu servidor), se descarga como `.pdf`; si no devuelve nada, se imprimen las filas que recibió.
+- Al imprimir la página entera con Ctrl+P, la barra, los filtros, la paginación y los botones se ocultan.
 
 ## Importar CSV o Excel
 

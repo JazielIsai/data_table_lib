@@ -32,7 +32,7 @@ export default function ProductExample() {
         renderDetails: (row) =>
           <span>{new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(row.price)} · {row.stock} disponibles</span> }}
       searchable sortable resizableColumns
-      csvExport={{ filename: 'catalogo.csv', scope: 'filtered' }}
+      csvExport={{ filename: 'catalogo', scope: 'filtered', formats: ['csv', 'print'] }}
       actions={[{ label: 'Detalles', iconName: 'view', onClick: (row) =>
         setNotice(`${row.name}: ${row.stock} unidades disponibles.`) }]} />
     <p role="status" className="example-feedback">{notice || 'Selecciona un producto para ver sus detalles.'}</p>
