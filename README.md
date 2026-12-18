@@ -63,6 +63,12 @@ También puedes instalar el archivo generado con `npm install /ruta/al/archivo.t
 
 `npm run examples` compila la librería y sirve [siete ejemplos independientes](https://github.com/JazielIsai/data_table_lib/tree/main/examples) en `http://localhost:5173/examples/`: catálogo de productos, directorio con fotos, panel de datos remotos, tabla local, edición con validación, vistas guardadas y controles de formulario. Cada ejemplo importa las entradas públicas del paquete, igual que una aplicación consumidora. La página muestra el código fuente de esos mismos archivos junto a cada demo, para que el ejemplo visual y el código copiable coincidan.
 
+## Storybook
+
+El [Storybook público](https://jazielisai.github.io/data_table_lib/storybook/) reúne una historia por función: tabla, edición, fotos, datos remotos, vistas guardadas, importar y exportar, temas e idiomas. La barra superior cambia el idioma, el tema (por defecto, shadcn/ui o Tailwind) y claro u oscuro en cualquiera de ellas; abajo tienes las props para moverlas en vivo, el código y los avisos de accesibilidad.
+
+En local, `npm run storybook` compila la librería y lo abre en `http://localhost:6006/`. Para agregar una historia, edita los archivos de [`stories/`](https://github.com/JazielIsai/data_table_lib/tree/main/stories); importan el paquete compilado, así que repite el comando después de cambiar `src/`. `npm run test:stories` abre todas en un navegador y falla si alguna lanza un error o tiene problemas de accesibilidad. Storybook sólo es una herramienta de desarrollo: no forma parte del paquete npm.
+
 ## Idiomas
 
 La interfaz integrada usa español por defecto y `locale="en"` la muestra en inglés. Portugués de Brasil y francés están en una subruta, para que sólo los descargue quien los usa:
@@ -249,7 +255,7 @@ const [view, setView] = useState(() => decodeView(savedText) ?? {});
 
 ## Página de presentación
 
-`npm run site` abre la página de presentación local. `npm run build:site` genera el sitio estático en `site-dist/`, separado de `dist/` para no incluirlo en el paquete npm. El workflow [Publish site](./.github/workflows/pages.yml) publica esa salida en GitHub Pages al cambiar el sitio, la librería o la documentación en `main`. La [documentación en la página](https://jazielisai.github.io/data_table_lib/?page=docs#instalar-y-ejecutar) muestra el README principal, el README de ejemplos y la guía de publicación directamente desde sus archivos Markdown. Tiene búsqueda, navegación lateral y presenta una sección a la vez. Los enlaces a subsecciones como `#casillas-y-opciones` abren la sección correspondiente. La configuración de Pages del repositorio debe usar **GitHub Actions** como fuente de publicación.
+`npm run site` abre la página de presentación local. `npm run build:site` genera el sitio estático en `site-dist/`, separado de `dist/` para no incluirlo en el paquete npm. El workflow [Publish site](./.github/workflows/pages.yml) le añade Storybook y publica esa salida en GitHub Pages al cambiar el sitio, la librería o la documentación en `main`. La [documentación en la página](https://jazielisai.github.io/data_table_lib/?page=docs#instalar-y-ejecutar) muestra el README principal, el README de ejemplos y la guía de publicación directamente desde sus archivos Markdown. Tiene búsqueda, navegación lateral y presenta una sección a la vez. Los enlaces a subsecciones como `#casillas-y-opciones` abren la sección correspondiente. La configuración de Pages del repositorio debe usar **GitHub Actions** como fuente de publicación.
 
 Consulta la [guía de publicación](./docs/PUBLICACION.md) para activar Pages y entender la diferencia entre Releases, GitHub Packages y npmjs.com.
 
