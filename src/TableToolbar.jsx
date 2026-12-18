@@ -64,8 +64,9 @@ export function TableToolbar({
       {showExport && (csvExport.formats?.length ? csvExport.formats : ['csv']).map((format) =>
         <button key={format} type="button" className="dt-button" onClick={() => exportCsv(format)}
           disabled={loading || Boolean(exporting) || (csvExport.scope === 'selected' && selected.length === 0)}>
-          <ActionIcon name="download" />
-          {exporting === format ? words.exportingCsv : format === 'xlsx' ? words.exportXlsx : words.exportCsv}
+          <ActionIcon name={format === 'print' ? 'print' : 'download'} />
+          {exporting === format ? words.exportingCsv : format === 'xlsx' ? words.exportXlsx
+            : format === 'print' ? words.exportPrint : words.exportCsv}
         </button>)}
     </div>
   );

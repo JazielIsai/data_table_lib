@@ -258,3 +258,10 @@
 .dt-import-more { margin: 8px 10px; color: var(--dt-secondary); font-size: .875rem; }
 .dt-import-dialog .dt-message { margin: 0 16px 12px; }
 @media (prefers-color-scheme: dark) { .dt-import-preview td[aria-invalid="true"], .dt-import-error { color: #ffb4b0; } }
+
+.dt-print-frame { position: absolute; top: -10px; left: -10px; width: 0; height: 0; border: 0; }
+@media print {
+  .dt-toolbar, .dt-pagination, .dt-bulk-bar, .dt-filter-row, .dt-actions, .dt-print-frame { display: none !important; }
+  .dt-scroll, .dt-scroll-virtual { max-height: none !important; overflow: visible !important; }
+  .dt-table tr { break-inside: avoid; }
+}
