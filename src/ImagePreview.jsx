@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useImageLoad } from './ImageCell.jsx';
+import { PREVIEW_SIZES } from './imageSources.js';
 
-const previewSizes = '(max-width: 760px) 92vw, 760px';
+const previewSizes = PREVIEW_SIZES;
 
 function PreviewPhoto({ entry }) {
   const load = useImageLoad(entry.source, entry.srcSet);

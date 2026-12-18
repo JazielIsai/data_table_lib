@@ -1,3 +1,4 @@
+import { GALLERY_SIZES, loaderSources } from './imageSources.js';
 import { useCallback, useState } from 'react';
 
 /**
@@ -20,7 +21,11 @@ export function useImageLoad(source, srcSet) {
     onError: () => setState({ key, status: 'failed' }) };
 }
 
-export function imageDetails(value, row, column, labels) {
+export function imageDetails(value, row, column, labels, target) {
+  return loaderSources(baseDetails(value, row, column, labels), column.imageLoader, target);
+}
+
+function baseDetails(value, row, column, labels) {
   const source = typeof value === 'string' ? value : value?.src;
   const configuredAlt = typeof column.imageAlt === 'function'
     ? column.imageAlt(value, row) : column.imageAlt;
@@ -35,7 +40,7 @@ export function imageDetails(value, row, column, labels) {
 }
 
 export function ImageCell({ value, row, column, view, onOpen, openLabel, labels }) {
-  const { source, alt, srcSet, sizes, width, height } = imageDetails(value, row, column, labels);
+  const { source, alt, srcSet, sizes, width, height } = imageDetails(value, row, column, labels, view);
   const load = useImageLoad(source, srcSet);
 
   if (!source || load.status === 'failed') {
@@ -46,8 +51,8 @@ export function ImageCell({ value, row, column, view, onOpen, openLabel, labels 
 
   const photo = <img ref={load.ref} className={`dt-image dt-image-${view} ${load.className}`.trim()}
     src={source} alt={alt}
-    srcSet={srcSet} sizes={srcSet ? sizes ?? (view === 'gallery'
-      ? '(max-width: 640px) 100vw, 33vw'
+    srcSet={srcSet} sizes={srcSet && !/\s\d+(\.\d+)?x(,|$)/.test(srcSet) ? sizes ?? (view === 'gallery'
+      ? GALLERY_SIZES
       : view === 'avatar' ? '42px' : view === 'thumbnail' ? '64px' : '96px') : undefined}
     width={width} height={height}
     loading="lazy" decoding="async"

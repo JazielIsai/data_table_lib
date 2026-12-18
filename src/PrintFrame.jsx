@@ -57,8 +57,8 @@ function PrintDocument({ job, words }) {
         const value = row?.[column.field];
         if (column.renderCell) return <td key={column.field}>{column.renderCell(value, row, rowIndex)}</td>;
         if (column.type === 'image') {
-          const { source, alt } = imageDetails(value, row, column, words);
-          return <td key={column.field}>{source ? <img src={source} alt={alt} /> : null}</td>;
+          const { source, srcSet, alt } = imageDetails(value, row, column, words, 'print');
+          return <td key={column.field}>{source ? <img src={source} srcSet={srcSet} alt={alt} /> : null}</td>;
         }
         return <td key={column.field} className={numeric.has(column.field) ? 'dt-print-number' : undefined}>
           {printText(value, column, words, locale)}</td>;

@@ -147,3 +147,16 @@ export const Printing = () => <Table<Product> columns={[{ field: 'name' }]} rows
     onExport: async (rows, { format }) => format === 'print' ? rows : undefined }} />;
 // @ts-expect-error unknown orientation
 export const BadPrint = () => <Table rows={[]} csvExport={{ print: { orientation: 'sideways' } }} />;
+
+import { cloudinaryLoader, imgixLoader, nextImageLoader, urlLoader } from '@isai_dev/data_table_lib/images';
+import type { TableImageLoader } from '@isai_dev/data_table_lib';
+const ownLoader: TableImageLoader = ({ src, width, quality }) => `${src}?w=${width}&q=${quality ?? 75}`;
+export const Loaders = () => <>
+  <Table rows={[]} imageLoader={cloudinaryLoader({ cloudName: 'demo' })}
+    columns={[{ field: 'a', type: 'image', imageLoader: null }, { field: 'b', type: 'image', imageLoader: ownLoader }]} />
+  <Table rows={[]} imageLoader={imgixLoader({ domain: 'x.imgix.net', params: { sat: -20 } })} />
+  <Table rows={[]} imageLoader={nextImageLoader({ quality: 80 })} />
+  <Table rows={[]} imageLoader={urlLoader('https://x.com/{width}/{src}')} />
+</>;
+// @ts-expect-error cloudName is required
+export const NoCloud = cloudinaryLoader({});

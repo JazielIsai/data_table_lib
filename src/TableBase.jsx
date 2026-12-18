@@ -24,7 +24,7 @@ const defaultId = (row, index) => row?.id ?? index;
 const initialPage = { pageIndex: 0, pageSize: 10 };
 
 export function DataTable({
-  columns = [], rows: suppliedRows = [], actions = [], bulkActions = [], caption, editable = false,
+  columns: suppliedColumns = [], imageLoader, rows: suppliedRows = [], actions = [], bulkActions = [], caption, editable = false,
   legacyEditActions = false, getRowId = defaultId,
   actionsHeader: customActionsHeader, emptyMessage: customEmptyMessage, className = '',
   sortable = false, sort: controlledSort, onSortChange,
@@ -55,6 +55,10 @@ export function DataTable({
   saveLabel: customSaveLabel, cancelLabel: customCancelLabel,
   locale = 'es', labels = {}
 }) {
+  // The table's image loader applies to image columns that have none of their own.
+  const columns = useMemo(() => !imageLoader ? suppliedColumns : suppliedColumns.map((column) =>
+    column.type === 'image' && column.imageLoader === undefined ? { ...column, imageLoader } : column),
+  [suppliedColumns, imageLoader]);
   const activeLocale = locale === 'en' ? 'en' : 'es';
   const words = { ...localeLabels[activeLocale], ...labels };
   const actionsHeader = customActionsHeader ?? words.actionsHeader;
@@ -188,7 +192,7 @@ export function DataTable({
   // The viewer walks every filtered row, not only the current page.
   const previewColumn = imagePreview && columnByField.get(imagePreview.field);
   const previewEntries = previewColumn ? processedRows.map((row, index) => ({
-    ...imageDetails(row?.[previewColumn.field], row, previewColumn, words), row,
+    ...imageDetails(row?.[previewColumn.field], row, previewColumn, words, 'preview'), row,
     rowId: getRowId === defaultId ? row?.id : getRowId(row, index)
   })).filter((entry) => entry.source) : [];
   // Same object first; after a data refresh, the same row id.
