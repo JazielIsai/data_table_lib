@@ -184,3 +184,14 @@ export function withViewParam(href, param, encoded) {
   url.search = kept.length ? `?${kept.join('&')}` : '';
   return url.toString();
 }
+
+/**
+ * New search parameters with the view set, or removed when `encoded` is empty. Other
+ * parameters stay as they were. For routers: `setParams((prev) => withView(prev, view))`.
+ */
+export function withView(params, encoded, param = 'view') {
+  const next = new URLSearchParams(params);
+  if (encoded && encoded !== encodeView({})) next.set(param, encoded);
+  else next.delete(param);
+  return next;
+}

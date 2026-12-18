@@ -200,6 +200,11 @@ export interface TableRowsResult<Row extends TableRow = TableRow> {
   /** Rows matching the query on every page. Defaults to rows.length. */
   total?: number;
 }
+/** The view parameter as a router holds it. `onChange(null)` removes it. */
+export interface TableUrlView {
+  value: string | null | undefined;
+  onChange: (encoded: string | null) => void;
+}
 export interface TableSavedView { id: string; name: string; view: TableView; createdAt: string }
 export interface TableCsvExport<Row extends TableRow = TableRow> {
   filename?: string;
@@ -298,8 +303,11 @@ interface BaseProps<Row extends TableRow> {
   viewsKey?: string;
   /** Adds "copy link" and applies a view link when the table mounts. */
   shareableViews?: boolean | { param?: string };
-  /** Keeps the view in the URL with history.replaceState. Off by default; routers may rewrite the URL. */
-  syncViewToUrl?: boolean;
+  /**
+   * Keeps the view in the URL. `true` writes with history.replaceState; with a router, pass
+   * `{ value, onChange }` so the router owns the URL.
+   */
+  syncViewToUrl?: boolean | TableUrlView;
   loading?: boolean;
   error?: ReactNode;
   /** Shows «Reintentar» next to `error`. */
@@ -357,6 +365,9 @@ export interface TableEditProps<Row extends TableRow = TableRow> extends BasePro
 }
 export declare function Table<Row extends TableRow = TableRow>(props: TableProps<Row>): ReactNode;
 export declare function TableEdit<Row extends TableRow = TableRow>(props: TableEditProps<Row>): ReactNode;
+/** New search parameters with the view set, or removed when empty; other parameters stay. */
+export declare function withView(params: URLSearchParams | string | Record<string, string>,
+  encoded: string | null | undefined, param?: string): URLSearchParams;
 export declare function toCsv<Row extends TableRow>(rows: Row[], columns: TableColumn<Row>[]): string;
 export declare function encodeView(view: TableView): string;
 export declare function decodeView(text: string | null | undefined): TableView | null;
