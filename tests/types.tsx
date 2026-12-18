@@ -174,3 +174,11 @@ export const Uploading = () => <TableEdit<Product> rows={[]} columns={[
 ]} />;
 // @ts-expect-error upload must resolve to a value
 export const BadUpload = () => <TableEdit rows={[]} columns={[{ field: 'a', type: 'image', upload: () => 1 }]} />;
+
+export const Themed = () => <Table<Product> rows={[]} columns={[{ field: 'name' }]} colorScheme="dark"
+  classNames={{ root: 'rounded-xl', toolbar: 'gap-2', table: 'text-sm', pagination: 'border-t',
+    headerCell: (column) => column.field === 'name' ? 'w-1/2' : '',
+    row: (row, index) => index % 2 ? 'bg-muted/50' : undefined,
+    cell: (row, column) => `${column.field}-${row.name}` }} />;
+// @ts-expect-error unknown scheme
+export const BadScheme = () => <Table rows={[]} colorScheme="sepia" />;

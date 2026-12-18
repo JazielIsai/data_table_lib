@@ -1,3 +1,4 @@
+import { joinClasses, slotClass } from './classNames.js';
 import { ActionIcon } from './ActionIcon.jsx';
 import { ActionButton, SelectionHeader, cellContent } from './cells.jsx';
 import { handleCellKey } from './cellNavigation.js';
@@ -12,7 +13,7 @@ export function TableGrid({
   loadingMessage, emptyMessage, getRowId, imageView, openImage, errorPrefix,
   editable, saveMode, drafts, saving, validation, saveErrors, fileVersions, updateEdit, setValue, photoUploads,
   saveRow, clearDraft, onSave, onCancel, saveLabel, cancelLabel, actionItems, legacyEditActions,
-  refreshing = false, cellNavigation = false, scrollToRow
+  refreshing = false, cellNavigation = false, scrollToRow, classNames = {}
 }) {
   const hintId = cellNavigation ? `${errorPrefix}-cell-keys` : undefined;
   return (
@@ -21,7 +22,7 @@ export function TableGrid({
       style={virtualEnabled ? { maxHeight: virtualHeight } : undefined}>
       {hintId && <span className="dt-visually-hidden" id={hintId}>
         {words.cellNavigationHint(saveMode)}</span>}
-      <table className={`dt-table ${fixedLayout ? 'dt-table-resizable' : ''} ${virtualEnabled ? 'dt-table-virtual' : ''}`}
+      <table className={joinClasses('dt-table', fixedLayout && 'dt-table-resizable', virtualEnabled && 'dt-table-virtual', classNames.table)}
         style={fixedLayout ? { width: visibleColumns.reduce((sum, column) =>
           sum + (widthFor(column) ?? 160), (selectable ? 42 : 0) + (hasActions ? 160 : 0)),
           minWidth: 0 } : undefined}
@@ -46,7 +47,7 @@ export function TableGrid({
               const canSort = (sortable || column.sortable) && column.sortable !== false;
               const direction = sort?.field === column.field ? sort.direction : null;
               return <th scope="col" key={column.field}
-                className={[resizableColumns && 'dt-resizable-heading', pinClass(column)].filter(Boolean).join(' ') || undefined}
+                className={joinClasses(resizableColumns && 'dt-resizable-heading', pinClass(column), slotClass(classNames.headerCell, column))}
                 style={pinStyle(column)}
                 aria-sort={direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : undefined}>
                 {canSort
@@ -104,7 +105,7 @@ export function TableGrid({
               const key = String(id);
               const row = saveMode ? drafts[key] ?? originalRow : originalRow;
               const disabled = Boolean(saving[key]);
-              return <tr key={id} data-index={item?.index}
+              return <tr key={id} data-index={item?.index} className={slotClass(classNames.row, originalRow, rowIndex) || undefined}
                 ref={item ? measureElement : undefined}
                 aria-rowindex={item ? rowIndex + 2 : undefined}
                 aria-selected={selectable ? selectedSet.has(key) : undefined}>
@@ -121,7 +122,8 @@ export function TableGrid({
                   const fieldError = validation[key]?.[column.field];
                   const errorId = `${errorPrefix}-${key}-${column.field}`;
                   return <td key={column.field} data-label={column.headerName ?? column.field}
-                    className={pinClass(column)} style={pinStyle(column)}
+                    className={joinClasses(pinClass(column), slotClass(classNames.cell, originalRow, column))}
+                    style={pinStyle(column)}
                     data-dt-row={cellNavigation ? rowIndex : undefined}
                     data-dt-col={cellNavigation ? columnIndex + 1 : undefined}>
                     {cellContent({ row, column, rowIndex, rowId: id, imageView, imageOpenLabel: words.imageOpen,

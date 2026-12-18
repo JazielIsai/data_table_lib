@@ -1,0 +1,24 @@
+/*
+ * @isai_dev/data_table_lib — shadcn/ui theme (Tailwind v4, colors such as oklch(...)).
+ * Import after the base styles:
+ *   import '@isai_dev/data_table_lib/style.css';
+ *   import '@isai_dev/data_table_lib/themes/shadcn.css';
+ * The table follows your shadcn variables, so a .dark class on <html> switches it too.
+ */
+.dt-container {
+  --dt-surface: var(--card, var(--background));
+  --dt-surface-hover: color-mix(in oklab, var(--muted) 50%, var(--card, var(--background)));
+  --dt-text: var(--card-foreground, var(--foreground));
+  --dt-secondary: var(--muted-foreground);
+  --dt-separator: var(--border);
+  --dt-accent: var(--primary);
+  --dt-on-accent: var(--primary-foreground);
+  --dt-focus: var(--ring);
+  --dt-danger: var(--destructive);
+  --dt-danger-text: var(--destructive);
+  --dt-danger-surface: color-mix(in oklab, var(--destructive) 10%, var(--card, var(--background)));
+  --dt-radius: var(--radius, 0.625rem);
+  --dt-font: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+}
+/* shadcn switches by class, not by the system setting: native controls follow the class too. */
+.dt-container[data-dt-scheme="auto"]:where(*):not(:is(.dark, [data-theme="dark"]) *) { color-scheme: light; }

@@ -14,6 +14,7 @@ import { useRowImport } from './useRowImport.js';
 import { usePhotoUploads } from './usePhotoUploads.js';
 import { ImportDialog } from './ImportDialog.jsx';
 import { PrintFrame } from './PrintFrame.jsx';
+import { joinClasses } from './classNames.js';
 import { useCsvExport } from './useCsvExport.js';
 import { useVirtualRows } from './useVirtualRows.js';
 import { useRemoteRows } from './useRemoteRows.js';
@@ -54,7 +55,7 @@ export function DataTable({
   editMode = 'immediate', onSave, onCancel, cellNavigation,
   previousLabel: customPreviousLabel, nextLabel: customNextLabel,
   saveLabel: customSaveLabel, cancelLabel: customCancelLabel,
-  locale = 'es', labels = {}
+  locale = 'es', labels = {}, colorScheme = 'auto', classNames = {}
 }) {
   // The table's image loader applies to image columns that have none of their own.
   const columns = useMemo(() => !imageLoader ? suppliedColumns : suppliedColumns.map((column) =>
@@ -324,9 +325,10 @@ export function DataTable({
   });
 
   return (
-    <div className={`dt-container ${refreshing ? 'dt-refreshing' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
-      lang={activeLocale}>
-      {(showSearch || showImageViewControl || showColumnControl || showLayoutControl || showExport || showViewMenu || importState.enabled) && <TableToolbar {...{
+    <div className={joinClasses('dt-container', refreshing && 'dt-refreshing', className, classNames.root)}
+      lang={activeLocale}
+      data-dt-scheme={colorScheme === 'light' || colorScheme === 'dark' ? colorScheme : 'auto'}>
+      {(showSearch || showImageViewControl || showColumnControl || showLayoutControl || showExport || showViewMenu || importState.enabled) && <TableToolbar toolbarClassName={classNames.toolbar} {...{
         words, searchPlaceholder, search, changeSearch, showSearch, showLayoutControl,
         layout, controlledLayout, onLayoutChange, changeLayout, showImageViewControl, imageView,
         controlledImageView, onImageViewChange, changeImageView, showColumnControl, customizableColumns, preferenceVisibleFields,
@@ -387,7 +389,7 @@ export function DataTable({
         scrollResetKey={JSON.stringify([search, filters, sort, pageIndex, pageSize])}
         refreshing={refreshing}
         labels={words} />}
-      {layout === 'table' && <TableGrid {...{
+      {layout === 'table' && <TableGrid classNames={classNames} {...{
         virtualEnabled, scrollRef, virtualHeight, fixedLayout, visibleColumns, widthFor,
         clampWidth, selectable, hasActions, loading, pageRows, renderedRows,
         topSpacer, bottomSpacer, measureElement, caption, colSpan, pageIds,
@@ -401,7 +403,7 @@ export function DataTable({
         refreshing, scrollToRow,
         cellNavigation: cellNavigation ?? editable
       }} />}
-      {showPagination && <TablePagination {...{ words, total, pageIndex, pageSize, maxPage, loading,
+      {showPagination && <TablePagination className={classNames.pagination} {...{ words, total, pageIndex, pageSize, maxPage, loading,
         changePage, previousLabel, nextLabel }} />}
       <ImagePreview entries={previewEntries} index={previewIndex} onMove={showPreviewAt}
         onClose={() => setImagePreview(null)} labels={words} />

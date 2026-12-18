@@ -58,7 +58,8 @@
       "import": "./dist/images.js",
       "require": "./dist/images.cjs"
     },
-    "./style.css": "./dist/style.css"
+    "./style.css": "./dist/style.css",
+    "./themes/*": "./dist/themes/*"
   },
   "files": [
     "dist"

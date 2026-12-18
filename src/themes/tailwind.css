@@ -1,0 +1,24 @@
+/*
+ * @isai_dev/data_table_lib — Tailwind CSS v4 theme (zinc and blue, without shadcn).
+ * Import after the base styles:
+ *   import '@isai_dev/data_table_lib/style.css';
+ *   import '@isai_dev/data_table_lib/themes/tailwind.css';
+ * Uses your Tailwind theme variables when they exist (change --color-blue-600 and the table
+ * follows) and Tailwind's default values otherwise. Dark follows the system, a .dark class
+ * or colorScheme, like the base styles.
+ */
+.dt-container {
+  --dt-surface: light-dark(var(--color-white, #fff), var(--color-zinc-900, oklch(21% 0.006 285.885)));
+  --dt-surface-hover: light-dark(var(--color-zinc-50, oklch(98.5% 0 0)), var(--color-zinc-800, oklch(27.4% 0.006 286.033)));
+  --dt-text: light-dark(var(--color-zinc-950, oklch(14.1% 0.005 285.823)), var(--color-zinc-50, oklch(98.5% 0 0)));
+  --dt-secondary: light-dark(var(--color-zinc-500, oklch(55.2% 0.016 285.938)), var(--color-zinc-400, oklch(70.5% 0.015 286.067)));
+  --dt-separator: light-dark(var(--color-zinc-200, oklch(92% 0.004 286.32)), var(--color-zinc-700, oklch(37% 0.013 285.805)));
+  --dt-accent: light-dark(var(--color-blue-600, oklch(54.6% 0.245 262.881)), var(--color-blue-500, oklch(62.3% 0.214 259.815)));
+  --dt-on-accent: var(--color-white, #fff);
+  --dt-danger: light-dark(var(--color-red-600, oklch(57.7% 0.245 27.325)), var(--color-red-400, oklch(70.4% 0.191 22.216)));
+  --dt-danger-text: light-dark(var(--color-red-700, oklch(50.5% 0.213 27.518)), var(--color-red-300, oklch(80.8% 0.114 19.571)));
+  --dt-danger-surface: light-dark(var(--color-red-50, oklch(97.1% 0.013 17.38)), color-mix(in oklab, var(--color-red-900, oklch(39.6% 0.141 25.723)) 45%, transparent));
+  --dt-radius: var(--radius-lg, 0.5rem);
+  --dt-font: var(--font-sans, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji");
+  --dt-shadow: var(--shadow-lg, 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1));
+}
