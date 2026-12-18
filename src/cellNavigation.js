@@ -33,6 +33,17 @@ function keepsArrow(target, key) {
   return key === 'ArrowLeft' ? start > 0 : end < target.value.length;
 }
 
+function atTextEdge(target, key) {
+  if (target.tagName !== 'INPUT' || !TEXT.has((target.getAttribute('type') || 'text').toLowerCase())) return false;
+  try {
+    const { selectionStart: start, selectionEnd: end } = target;
+    if (start == null || start !== end) return false;
+    return key === 'Home' ? start === 0 : end === target.value.length;
+  } catch {
+    return false;
+  }
+}
+
 /** Focuses the cell's first control; text fields get the caret at the side you came from. */
 function focusIn(cell, caret = 'end') {
   const control = cell?.querySelector(CONTROL);
@@ -83,6 +94,12 @@ export function handleCellKey(event, { rowCount, saveMode, scrollToRow }) {
     return;
   }
   if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if ((event.key === 'Home' || event.key === 'End') && atTextEdge(target, event.key)) {
+    // With the caret already there, the browser would scroll the whole table instead and a
+    // virtualized table would unmount the row being edited.
+    event.preventDefault();
+    return;
+  }
   if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
   if (keepsArrow(target, event.key)) return;
 
