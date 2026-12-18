@@ -298,6 +298,8 @@ Los callbacks de búsqueda, filtros u ordenamiento solicitan volver a la primera
 - `editMode="immediate"` (predeterminado): cada columna editable llama a `onChange(event, row)`; la aplicación actualiza `rows`. Conserva el comportamiento original.
 - `editMode="save"`: la tabla mantiene un borrador por fila; muestra **Guardar** y **Cancelar** tras un cambio. `validate(value, draftRow)` devuelve un mensaje de error o un valor vacío. `onSave(draft, originalRow)` puede ser asíncrono. La aplicación debe actualizar `rows` al guardar.
 
+En `TableEdit` el teclado funciona como en una hoja de cálculo: **↑** y **↓** van a la misma columna en la fila anterior o siguiente, y **←** y **→** pasan a la celda editable vecina (en campos de texto, cuando el cursor ya está al inicio o al final). En `editMode="save"`, **Ctrl/⌘ + Enter** guarda la fila y **Escape** descarta su borrador. Los campos que ya usan las flechas (número, rango, fecha y hora, opciones de radio, listas y áreas de texto) las conservan; Tab sigue funcionando igual. Con virtualización, la tabla se desplaza hasta la fila de destino. Una ayuda oculta explica las teclas a los lectores de pantalla (`labels.cellNavigationHint`). Desactívalo con `cellNavigation={false}`; en `Table` puedes activarlo con `cellNavigation`.
+
 ```jsx
 function PeopleEditor() {
   const [rows, setRows] = useState([{ id: 1, name: 'Ana', role: 'admin' }]);
