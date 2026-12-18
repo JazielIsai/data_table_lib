@@ -2,4 +2,6 @@ import { build } from 'vite';
 import { copyFile } from 'node:fs/promises';
 
 await build();
-await copyFile('src/index.d.ts', 'dist/index.d.ts');
+for (const name of ['index', 'rows-hooks', 'query', 'swr']) {
+  await copyFile(`src/${name}.d.ts`, `dist/${name}.d.ts`);
+}

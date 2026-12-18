@@ -5,11 +5,12 @@ export default defineConfig({
   esbuild: { jsx: 'automatic' },
   build: {
     lib: {
-      entry: 'src/lib.js',
+      // The adapters are separate entries so the core never loads their libraries.
+      entry: { index: 'src/lib.js', query: 'src/query.js', swr: 'src/swr.js' },
       formats: ['es', 'cjs'],
-      fileName: (format) => format === 'es' ? 'index.js' : 'index.cjs',
+      fileName: (format, entry) => `${entry}.${format === 'es' ? 'js' : 'cjs'}`,
       cssFileName: 'style'
     },
-    rolldownOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] }
+    rolldownOptions: { external: ['react', 'react-dom', 'react/jsx-runtime', '@tanstack/react-query', 'swr'] }
   }
 });
