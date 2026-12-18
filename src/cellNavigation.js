@@ -134,17 +134,30 @@ export function handleCellKey(event, { rowCount, saveMode, scrollToRow }) {
     const target = { row: next, col, fromRow: row };
     pendingTargets.set(body, target);
     scrollToRow(next);
-    // Wait by time, not frames: slow machines can take many frames to draw the row.
-    const giveUpAt = performance.now() + 3000;
-    const tryFocus = () => {
-      if (pendingTargets.get(body) !== target) return;
-      const appeared = cellAt(body, next, col);
-      if (appeared) {
-        pendingTargets.delete(body);
-        focusIn(appeared);
-      } else if (performance.now() < giveUpAt) window.requestAnimationFrame(tryFocus);
-      else pendingTargets.delete(body);
+    // Focus the row as soon as it is drawn, however slow the machine is. Stop if another key
+    // took over, or if focus left the table (someone clicked elsewhere).
+    let observer;
+    const stop = () => {
+      observer?.disconnect();
+      clearTimeout(safety);
+      if (pendingTargets.get(body) === target) pendingTargets.delete(body);
     };
+    const tryFocus = () => {
+      if (pendingTargets.get(body) !== target) return stop();
+      // The row being left may be unmounted while scrolling, which drops focus to the page.
+      const active = document.activeElement;
+      if (active && active !== document.body && !body.contains(active)) return stop();
+      const appeared = cellAt(body, next, col);
+      if (!appeared) return undefined;
+      stop();
+      focusIn(appeared);
+      return undefined;
+    };
+    const safety = setTimeout(stop, 10000);
+    if (typeof window.MutationObserver === 'function') {
+      observer = new window.MutationObserver(tryFocus);
+      observer.observe(body, { childList: true, subtree: true });
+    }
     window.requestAnimationFrame(tryFocus);
     return;
   }
