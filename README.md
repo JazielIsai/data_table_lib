@@ -65,15 +65,30 @@ También puedes instalar el archivo generado con `npm install /ruta/al/archivo.t
 
 ## Idiomas
 
-La interfaz integrada usa español por defecto. Define `locale="en"` en `Table` o `TableEdit` para mostrar controles, estados, paginación, fotos y mensajes integrados en inglés. `labels` reemplaza cualquier texto o función de formato; los props de texto existentes, como `emptyMessage` y `saveLabel`, siguen teniendo prioridad cuando se proporcionan.
+La interfaz integrada usa español por defecto y `locale="en"` la muestra en inglés. Portugués de Brasil y francés están en una subruta, para que sólo los descargue quien los usa:
+
+```jsx
+import { pt, fr } from '@isai_dev/data_table_lib/locales';
+
+<Table locale={pt} rows={rows} columns={columns} />
+```
+
+El idioma cubre todos los controles, estados y mensajes integrados, y también decide el orden alfabético, los números y fechas de la impresión y el atributo `lang` del contenedor, para que la tecnología de asistencia pronuncie bien los controles. Los textos de tus filas, encabezados, opciones y acciones siguen siendo responsabilidad de tu aplicación.
+
+**Otro idioma.** Pasa tu propio objeto con un código BCP 47 y los textos que tengas; los que falten salen en inglés. En TypeScript, `TableLocale` y `TableLabels` describen la forma:
+
+```jsx
+const it = { code: 'it', labels: { save: 'Salva', cancel: 'Annulla', search: 'Cerca nella tabella' } };
+<Table locale={it} ... />
+```
+
+**Cambiar textos sueltos.** `labels` reemplaza cualquier texto o función de formato del idioma elegido; los props de texto existentes, como `emptyMessage` y `saveLabel`, siguen teniendo prioridad cuando se proporcionan.
 
 ```jsx
 <Table locale="en" rows={rows} columns={columns} searchable paginationEnabled
   labels={{ emptyMessage: 'No customers yet',
     range: (first, last, total) => `${first}–${last} of ${total} customers` }} />
 ```
-
-La librería marca el contenedor con `lang="es"` o `lang="en"` para que la tecnología de asistencia pronuncie los controles en el idioma elegido. Los textos de tus filas, encabezados, opciones y acciones siguen siendo responsabilidad de tu aplicación.
 
 ## Fotos, galería y acciones
 
