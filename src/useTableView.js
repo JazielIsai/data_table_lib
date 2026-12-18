@@ -4,13 +4,34 @@ import { encodeView, loadSavedViews, normalizeView, readViewParam, saveSavedView
 
 export const sameValue = (left, right) => JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
 
-/** The view a shared link or defaultView starts the table with, read once on mount. */
-export function useInitialView({ linksEnabled, viewParam, baseView, defaultView, columns, viewOptions }) {
+const hasStored = (key) => {
+  if (!key || typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(key) !== null;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * The view a shared link or defaultView starts the table with, read once on mount.
+ * A link wins over everything; defaultView only fills in what the viewer has not saved.
+ */
+export function useInitialView({ linksEnabled, viewParam, baseView, defaultView, columns, viewOptions,
+  columnPreferencesKey, layoutPreferencesKey }) {
   const [initialView] = useState(() => {
     const fromUrl = linksEnabled ? readViewParam(viewParam) : null;
-    const source = fromUrl ? { ...baseView, ...fromUrl } : defaultView;
+    let fallback = defaultView;
+    if (!fromUrl && defaultView) {
+      const skip = new Set([
+        ...(hasStored(columnPreferencesKey) ? ['columnOrder', 'columnVisibility', 'columnWidths'] : []),
+        ...(hasStored(layoutPreferencesKey) ? ['layout'] : [])
+      ]);
+      fallback = Object.fromEntries(Object.entries(defaultView).filter(([key]) => !skip.has(key)));
+    }
+    const source = fromUrl ? { ...baseView, ...fromUrl } : fallback;
     return source ? { view: normalizeView(source, columns, viewOptions), fromUrl: Boolean(fromUrl),
-      carried: new Set(Object.keys(fromUrl ?? defaultView)) } : null;
+      carried: new Set(Object.keys(fromUrl ?? fallback)) } : null;
   });
   return initialView;
 }
@@ -57,8 +78,10 @@ export function useViewActions({
       if (Object.keys(patch).length) onViewChange?.({ ...currentView, ...patch });
     }
   };
+  // Links leave out layout when this table cannot show a gallery anyway.
   const encodedViewChanges = () => encodeView(Object.fromEntries(Object.entries(currentView)
-    .filter(([key, value]) => !sameValue(value, baseView[key]))));
+    .filter(([key, value]) => !sameValue(value, baseView[key])
+      && !(key === 'layout' && !viewOptions.galleryAvailable))));
   const copyViewLink = async () => {
     const href = withViewParam(window.location.href, viewParam, encodedViewChanges());
     try {
@@ -75,21 +98,39 @@ export function useViewActions({
 
   latestApplyView.current = () => applyView({ ...baseView, ...(readViewParam(viewParam) ?? {}) });
   const syncedView = syncViewToUrl ? encodedViewChanges() : null;
+  // The view parameter as this table last read or wrote it.
+  const knownParam = useRef(undefined);
+  const urlParam = () => {
+    try {
+      return new URL(window.location.href).searchParams.get(viewParam);
+    } catch {
+      return null;
+    }
+  };
   useEffect(() => {
-    if (!syncedView || typeof window === 'undefined') return undefined;
+    if (!syncViewToUrl || typeof window === 'undefined') return undefined;
     const timer = setTimeout(() => {
       try {
-        const next = withViewParam(window.location.href, viewParam, syncedView);
+        // An unchanged view removes the parameter instead of leaving an old one behind.
+        const next = withViewParam(window.location.href, viewParam, syncedView || null);
         if (next !== window.location.href) window.history.replaceState(window.history.state, '', next);
+        knownParam.current = urlParam();
       } catch {
         // Some embedded browsers forbid history changes; the table keeps working.
       }
     }, 300);
     return () => clearTimeout(timer);
-  }, [syncedView, viewParam]);
+  }, [syncViewToUrl, syncedView, viewParam]);
   useEffect(() => {
     if (!syncViewToUrl || typeof window === 'undefined') return undefined;
-    const onPopState = () => latestApplyView.current?.();
+    knownParam.current = urlParam();
+    const onPopState = () => {
+      // Jumping to an #anchor also fires popstate; only a different view is applied.
+      const current = urlParam();
+      if (current === knownParam.current) return;
+      knownParam.current = current;
+      latestApplyView.current?.();
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, [syncViewToUrl]);
@@ -104,7 +145,12 @@ export function useViewActions({
         callback(seeded[key]);
       }
     }
-    if (initialView.fromUrl) onViewChange?.(currentView);
+    // Report the link's view, not a controlled view that has not adopted it yet.
+    if (initialView.fromUrl) {
+      onViewChange?.({ ...currentView, ...Object.fromEntries([...initialView.carried]
+        .filter((key) => key in seeded && !(key in controlled && readOnly(key)))
+        .map((key) => [key, seeded[key]])) });
+    }
   }, []);
 
   return { savedViews, applyView, copyViewLink, updateSavedViews };

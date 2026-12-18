@@ -74,7 +74,7 @@ export function DataTable({
     columnVisibility: columnDefaults.visibility, columnWidths: columnDefaults.widths,
     layout: defaultLayout, imageView: defaultImageView };
   const initialView = useInitialView({ linksEnabled, viewParam, baseView, defaultView, columns,
-    viewOptions });
+    viewOptions, columnPreferencesKey, layoutPreferencesKey });
   const seed = initialView?.view ?? {};
   const [localSort, setLocalSort] = useState(seed.sort ?? null);
   const [localSearch, setLocalSearch] = useState(seed.search ?? '');
@@ -89,6 +89,7 @@ export function DataTable({
     ? storedLayout.layout : loadLayoutPreference(layoutPreferencesKey, defaultLayout).layout;
   const [imagePreview, setImagePreview] = useState(null);
   const scrollRef = useRef(null);
+  const pageResetQueued = useRef(false);
   const errorPrefix = useId().replace(/:/g, '');
 
   useEffect(() => {
@@ -199,10 +200,23 @@ export function DataTable({
     if (controlledPagination === undefined) setLocalPagination(value);
     onPaginationChange?.(value);
   };
+  // Applying a view changes search, filters and sort together; go back to page 1 only once.
   const resetPage = () => {
-    if (showPagination && pageIndex !== 0) changePage({ pageIndex: 0, pageSize });
+    if (!showPagination || pageIndex === 0 || pageResetQueued.current) return;
+    pageResetQueued.current = true;
+    queueMicrotask(() => { pageResetQueued.current = false; });
+    changePage({ pageIndex: 0, pageSize });
+  };
+  // A controlled value without its callback cannot change, so it reports nothing either.
+  const readOnly = {
+    sort: controlledSort !== undefined && !onSortChange,
+    search: controlledSearch !== undefined && !onSearchChange,
+    filters: controlledFilters !== undefined && !onFiltersChange,
+    imageView: controlledImageView !== undefined && !onImageViewChange,
+    layout: controlledLayout !== undefined && !onLayoutChange
   };
   const applySort = (next) => {
+    if (readOnly.sort) return;
     if (controlledSort === undefined) setLocalSort(next);
     onSortChange?.(next);
     resetPage();
@@ -214,12 +228,14 @@ export function DataTable({
     applySort(next);
   };
   const changeSearch = (next) => {
+    if (readOnly.search) return;
     if (controlledSearch === undefined) setLocalSearch(next);
     onSearchChange?.(next);
     resetPage();
     emitView({ search: next });
   };
   const changeFilters = (next) => {
+    if (readOnly.filters) return;
     if (controlledFilters === undefined) setLocalFilters(next);
     onFiltersChange?.(next);
     resetPage();
@@ -232,11 +248,13 @@ export function DataTable({
       ids.some((id) => String(id) === String(getRowId(row, index)))));
   };
   const changeImageView = (next) => {
+    if (readOnly.imageView) return;
     if (controlledImageView === undefined) setLocalImageView(next);
     onImageViewChange?.(next);
     emitView({ imageView: next });
   };
   const changeLayout = (next) => {
+    if (readOnly.layout) return;
     if (controlledLayout === undefined) {
       setStoredLayout({ key: layoutPreferencesKey, layout: next });
     }

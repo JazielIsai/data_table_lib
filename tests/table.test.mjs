@@ -1329,3 +1329,116 @@ test('cell navigation can be turned off and is off in read-only tables', () => {
   assert.ok(!screen.getByRole('table').hasAttribute('aria-describedby'));
   assert.ok(!document.querySelector('[data-dt-col]'));
 });
+
+const viewPeople = Array.from({ length: 30 }, (_, index) => ({ id: index + 1, name: `P${index + 1}`,
+  team: index % 2 ? 'Diseño' : 'Producto' }));
+const viewColumns = [{ field: 'name', headerName: 'Nombre', sortable: true },
+  { field: 'team', headerName: 'Equipo', filterable: true }];
+
+test('applying a view goes back to the first page with a single pagination change', () => {
+  saveSavedViews('views-page', upsertSavedView([], 'Todo', {
+    search: 'P', filters: { team: 'Dis' }, sort: { field: 'name', direction: 'desc' } }));
+  const pages = [];
+  try {
+    render(h(Table, { columns: viewColumns, rows: viewPeople, searchable: true, paginationEnabled: true,
+      viewsKey: 'views-page', onPaginationChange: (page) => pages.push(page.pageIndex) }));
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar Todo' }));
+    assert.deepEqual(pages, [1, 0]);
+  } finally {
+    window.localStorage.removeItem('views-page');
+  }
+});
+
+test('an #anchor popstate does not undo a change that is not in the URL yet', async () => {
+  window.history.replaceState(null, '', '/');
+  try {
+    render(h(Table, { columns: viewColumns, rows: viewPeople, searchable: true, syncViewToUrl: true }));
+    const box = screen.getByRole('searchbox', { name: 'Buscar en la tabla' });
+    fireEvent.change(box, { target: { value: 'P1' } });
+    window.dispatchEvent(new window.PopStateEvent('popstate'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(box.value, 'P1');
+    await waitFor(() => assert.deepEqual(readViewParam('view'), { search: 'P1' }), { timeout: 1000 });
+    window.history.replaceState(null, '', '/?view=' + encodeView({ search: 'P2' }));
+    window.dispatchEvent(new window.PopStateEvent('popstate'));
+    await waitFor(() => assert.equal(box.value, 'P2', 'a different view in the URL is still applied'));
+    fireEvent.change(box, { target: { value: '' } });
+    await waitFor(() => assert.equal(new URL(window.location.href).searchParams.get('view'), null),
+      { timeout: 1000 });
+  } finally {
+    window.history.replaceState(null, '', '/');
+  }
+});
+
+test('defaultView does not override column and layout preferences the viewer saved', () => {
+  window.localStorage.setItem('cols-saved', JSON.stringify({ order: ['team', 'name'], visibility: {}, widths: {} }));
+  try {
+    render(h(Table, { columns: viewColumns, rows: viewPeople.slice(0, 2), searchable: true,
+      columnPreferencesKey: 'cols-saved',
+      defaultView: { columnOrder: ['name', 'team'], search: 'P1' } }));
+    assert.deepEqual(screen.getAllByRole('columnheader').map((cell) => cell.textContent.replace(/[↑↓↕]/g, '')),
+      ['Equipo', 'Nombre'], 'the saved order wins');
+    assert.equal(screen.getByRole('searchbox', { name: 'Buscar en la tabla' }).value, 'P1',
+      'the rest of defaultView still applies');
+    cleanup();
+    render(h(Table, { columns: viewColumns, rows: [], columnPreferencesKey: 'cols-none',
+      defaultView: { columnOrder: ['team', 'name'] } }));
+    assert.deepEqual(screen.getAllByRole('columnheader').map((cell) => cell.textContent.replace(/[↑↓↕]/g, '')),
+      ['Equipo', 'Nombre'], 'without saved preferences defaultView decides');
+  } finally {
+    window.localStorage.removeItem('cols-saved');
+  }
+});
+
+test('copying a link twice announces it twice and links skip layout without a gallery', async () => {
+  window.history.replaceState(null, '', '/');
+  const copied = [];
+  Object.defineProperty(navigator, 'clipboard', { configurable: true,
+    value: { writeText: async (text) => { copied.push(text); } } });
+  try {
+    render(h(TableEdit, { columns: [{ field: 'name', type: 'text' }, { field: 'photo', type: 'image' }],
+      rows: [], shareableViews: true, defaultLayout: 'gallery' }));
+    const status = screen.getByRole('status');
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }));
+    await waitFor(() => assert.equal(status.textContent, 'Enlace copiado'));
+    const first = status.firstElementChild;
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }));
+    await waitFor(() => assert.equal(copied.length, 2));
+    await waitFor(() => assert.ok(status.firstElementChild && status.firstElementChild !== first,
+      'a new node is announced again'));
+    assert.equal(new URL(copied[0]).searchParams.get('view'), null, 'no layout in the link');
+  } finally {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+  }
+});
+
+test('a link reports its own view to a controlled view, and read-only sort reports nothing', () => {
+  window.history.replaceState(null, '', '/?view=' + encodeView({ search: 'P3' }));
+  const views = [];
+  try {
+    render(h(Table, { columns: viewColumns, rows: viewPeople, searchable: true, shareableViews: true,
+      view: { search: '' }, onViewChange: (view) => views.push(view) }));
+    assert.equal(views[0]?.search, 'P3');
+  } finally {
+    window.history.replaceState(null, '', '/');
+  }
+  cleanup();
+  const reported = [];
+  render(h(Table, { columns: viewColumns, rows: viewPeople, sort: { field: 'name', direction: 'asc' },
+    onViewChange: (view) => reported.push(view) }));
+  fireEvent.click(screen.getByRole('button', { name: /Nombre/ }));
+  assert.equal(reported.length, 0);
+});
+
+test('Home and End at the edge of a text cell do not scroll the table away', () => {
+  render(h(TableEdit, { columns: keyColumns, rows: keyRows }));
+  const name = screen.getAllByRole('textbox', { name: 'Nombre' })[0];
+  name.focus();
+  name.setSelectionRange(3, 3);
+  assert.equal(fireEvent.keyDown(name, { key: 'End' }), false, 'End at the end is held back');
+  name.setSelectionRange(1, 1);
+  assert.equal(fireEvent.keyDown(name, { key: 'End' }), true, 'End still moves the caret');
+  name.setSelectionRange(0, 0);
+  assert.equal(fireEvent.keyDown(name, { key: 'Home' }), false);
+});
