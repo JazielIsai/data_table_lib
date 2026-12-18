@@ -1,0 +1,63 @@
+const rows = (count) => `${count} ${count === 1 ? 'linha' : 'linhas'}`;
+
+/** Brazilian Portuguese. */
+export const pt = {
+  code: 'pt-BR',
+  labels: {
+    actionsHeader: 'Ações', emptyMessage: 'Nenhum dado', loadingMessage: 'Carregando…',
+    searchPlaceholder: 'Buscar…', previous: 'Anterior', next: 'Próxima',
+    save: 'Salvar', cancel: 'Cancelar', yes: 'Sim', no: 'Não', saveError: 'Não foi possível salvar',
+    imageFallback: 'Sem foto', imageAlt: (name) => `Foto de ${name}`,
+    range: (first, last, total) => `${first}–${last} de ${total}`,
+    search: 'Buscar na tabela', filter: (header) => `Filtrar ${header}`,
+    filterPlaceholder: 'Filtrar…', selectPage: 'Selecionar página',
+    selectRow: (id) => `Selecionar linha ${id}`,
+    rowsPerPage: 'Linhas por página', selectOption: 'Selecione uma opção',
+    imageView: 'Exibição das fotos', imageAvatar: 'Avatares',
+    imageThumbnail: 'Miniaturas', imageLarge: 'Grandes', imageHidden: 'Ocultar fotos',
+    imageOpen: (alt) => `Ampliar ${alt}`, imagePreview: 'Foto ampliada',
+    imagePrevious: 'Foto anterior', imageNext: 'Próxima foto', imageClose: 'Fechar foto',
+    imageCounter: (current, total) => `${current} de ${total}`,
+    retry: 'Tentar novamente', loadError: 'Não foi possível carregar os dados',
+    cellNavigationHint: (saveMode) => 'Use as setas para se mover entre as células.'
+      + (saveMode ? ' Control ou Command mais Enter salva a linha; Escape descarta as alterações.' : ''),
+    columns: 'Colunas', resetColumns: 'Redefinir',
+    moveColumnUp: (header) => `Mover ${header} para a esquerda`,
+    moveColumnDown: (header) => `Mover ${header} para a direita`,
+    layout: 'Layout', layoutTable: 'Tabela', layoutGallery: 'Galeria',
+    gallery: 'Galeria de fotos', gallerySort: 'Ordenar por', galleryNoSort: 'Sem ordenação',
+    galleryAscending: 'Ordem crescente', galleryDescending: 'Ordem decrescente',
+    selectedCount: (count) => `${count} ${count === 1 ? 'selecionado' : 'selecionados'}`,
+    bulkActions: 'Ações da seleção', clearSelection: 'Limpar seleção',
+    exportCsv: 'Exportar CSV', exportXlsx: 'Exportar Excel', exportPrint: 'Imprimir / PDF',
+    uploadAdd: 'Enviar foto', uploadChange: 'Trocar foto', uploadRemove: 'Remover foto',
+    uploadCancel: 'Cancelar', uploadDismiss: 'Fechar aviso', uploadWaiting: 'Enviando foto…',
+    uploading: (label) => `Enviando ${label}…`, uploadProgress: (label, percent) => `Enviando ${label}: ${percent}%`,
+    uploadPreview: (label) => `Prévia de ${label}`, uploadFailed: 'Não foi possível enviar a foto.',
+    uploadWrongType: 'Esse arquivo não é uma imagem aceita.', uploadTooLarge: (size) => `A foto é maior que ${size}.`,
+    printSummary: (count, date) => `${rows(count)} · ${date}`, exportingCsv: 'Exportando…',
+    importRows: 'Importar', importTitle: 'Importar linhas', importColumns: 'Colunas do arquivo',
+    importSkip: 'Não importar', importColumn: (number) => `Coluna ${number}`, importLine: 'Linha',
+    importErrors: 'Erros', importYes: 'Sim', importNo: 'Não', importChecking: 'Verificando linhas…',
+    importSummary: (valid, invalid) => `${rows(valid)} ${valid === 1 ? 'válida' : 'válidas'}`
+      + (invalid ? ` · ${invalid} com erros` : ''),
+    importConfirm: (count, skipped) => `Adicionar ${rows(count)}`
+      + (skipped ? ` (${skipped} com erros ${skipped === 1 ? 'será ignorada' : 'serão ignoradas'})` : ''),
+    importMore: (count) => `E mais ${rows(count)} sem erros.`,
+    importing: 'Importando…', importCancel: 'Cancelar', importClose: 'Fechar importação',
+    importEmpty: 'O arquivo não tem linhas para importar.',
+    importTooLarge: (size) => `O arquivo é maior que ${size}.`,
+    importUnsupported: 'Formato não aceito. Use CSV ou Excel (.xlsx).',
+    importReadError: 'Não foi possível ler o arquivo.', importFailed: 'Não foi possível importar.',
+    importInvalidNumber: 'Não é um número', importInvalidDate: 'Data inválida',
+    importInvalidOption: 'Opção inválida', importInvalidBoolean: 'Use sim ou não',
+    exportError: 'Não foi possível exportar',
+    resizeColumn: (header) => `Alterar a largura de ${header}`,
+    views: 'Visualizações', savedViews: 'Visualizações salvas',
+    noSavedViews: 'Ainda não há visualizações salvas', viewName: 'Nome da visualização',
+    saveView: 'Salvar visualização', applyView: (name) => `Aplicar ${name}`,
+    deleteView: (name) => `Excluir ${name}`,
+    copyViewLink: 'Copiar link', viewLinkCopied: 'Link copiado',
+    viewLinkManual: 'Copie este link'
+  }
+};

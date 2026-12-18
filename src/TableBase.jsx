@@ -8,7 +8,7 @@ import { normalizeColumnOrder } from './columnState.js';
 import { columnDefaultsFor, useColumnLayout } from './useColumnLayout.js';
 import { loadLayoutPreference, saveLayoutPreference } from './layoutState.js';
 import { routerUrl, useInitialView, useViewActions } from './useTableView.js';
-import { localeLabels } from './locales.js';
+import { resolveLocale } from './locales.js';
 import { useRowEditing } from './useRowEditing.js';
 import { useRowImport } from './useRowImport.js';
 import { usePhotoUploads } from './usePhotoUploads.js';
@@ -61,8 +61,8 @@ export function DataTable({
   const columns = useMemo(() => !imageLoader ? suppliedColumns : suppliedColumns.map((column) =>
     column.type === 'image' && column.imageLoader === undefined ? { ...column, imageLoader } : column),
   [suppliedColumns, imageLoader]);
-  const activeLocale = locale === 'en' ? 'en' : 'es';
-  const words = { ...localeLabels[activeLocale], ...labels };
+  const { code: activeLocale, words: localeWords } = resolveLocale(locale);
+  const words = { ...localeWords, ...labels };
   const actionsHeader = customActionsHeader ?? words.actionsHeader;
   const emptyMessage = customEmptyMessage ?? words.emptyMessage;
   const loadingMessage = customLoadingMessage ?? words.loadingMessage;
@@ -133,7 +133,7 @@ export function DataTable({
     printDefaults: { title: typeof caption === 'string' ? caption : undefined, locale: activeLocale } });
   const importState = useRowImport({ rowImport, columns, rowSchema: editable ? rowSchema : undefined, words });
   const { drafts, validation, saving, saveErrors, fileVersions, updateEdit, setValue, clearDraft, saveRow } =
-    useRowEditing({ columns, saveMode, rowSchema, visibleFieldsRef, onSave: onSave && remote.enabled
+    useRowEditing({ columns, saveMode, rowSchema, visibleFieldsRef, saveError: words.saveError, onSave: onSave && remote.enabled
       ? async (draft, originalRow) => { await onSave(draft, originalRow); remote.retry(); }
       : onSave });
   const photoUploads = usePhotoUploads({ setValue, words });
