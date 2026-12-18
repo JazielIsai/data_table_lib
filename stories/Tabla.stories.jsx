@@ -1,0 +1,66 @@
+import { useState } from 'react';
+import { Table } from '@isai_dev/data_table_lib';
+import { people, peopleColumns } from './data.js';
+
+export default {
+  title: 'Tabla',
+  component: Table,
+  args: { caption: 'Personas', columns: peopleColumns, rows: people },
+  argTypes: {
+    searchable: { control: 'boolean', description: 'Buscador sobre la tabla' },
+    sortable: { control: 'boolean', description: 'Ordenar por cualquier columna' },
+    paginationEnabled: { control: 'boolean', description: 'Páginas' },
+    selectable: { control: 'boolean', description: 'Casillas de selección' },
+    resizableColumns: { control: 'boolean', description: 'Cambiar el ancho de las columnas' },
+    allowColumnCustomization: { control: 'boolean', description: 'Ocultar y reordenar columnas' },
+    loading: { control: 'boolean', description: 'Estado de carga' },
+    caption: { control: 'text', description: 'Título de la tabla' },
+    columns: { control: 'object' },
+    rows: { control: 'object' }
+  }
+};
+
+export const Basica = { name: 'Básica', args: { searchable: true, paginationEnabled: true } };
+
+export const Seleccion = {
+  name: 'Selección y acciones',
+  args: { selectable: true },
+  parameters: { docs: { source: { type: 'code' } } },
+  render: function Render(args) {
+    const [ids, setIds] = useState([1, 3]);
+    const [notice, setNotice] = useState('');
+    return <>
+      <Table {...args} selectedRowIds={ids} onSelectionChange={setIds}
+        actions={[{ label: 'Ver', onClick: (row) => setNotice(`Abriste ${row.name}`) }]}
+        bulkActions={[{ label: 'Archivar', onClick: (rows) => setNotice(`Archivaste ${rows.length}`) }]} />
+      <p role="status">{notice}</p>
+    </>;
+  }
+};
+
+export const Columnas = {
+  name: 'Columnas a medida',
+  args: { resizableColumns: true, allowColumnCustomization: true }
+};
+
+export const Virtualizada = {
+  name: 'Virtualizada (5 000 filas)',
+  args: {
+    caption: 'Muchas filas',
+    rows: Array.from({ length: 5000 }, (_, index) => ({ ...people[index % people.length], id: index + 1 })),
+    virtualization: { height: 420 }
+  },
+  argTypes: { rows: { control: false } }
+};
+
+export const Vacia = { name: 'Vacía', args: { rows: [], emptyMessage: 'Todavía no hay personas' } };
+export const Cargando = { args: { rows: [], loading: true } };
+export const ConError = {
+  name: 'Con error',
+  parameters: { docs: { source: { type: 'code' } } },
+  render: function Render(args) {
+    const [failed, setFailed] = useState(true);
+    return <Table {...args} rows={failed ? [] : people} onRetry={() => setFailed(false)}
+      error={failed ? 'No hay conexión con el servidor.' : null} />;
+  }
+};

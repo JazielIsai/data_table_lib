@@ -23,6 +23,7 @@ import './style.css';
 import ReadmeDocs from './ReadmeDocs.jsx';
 
 const repository = 'https://github.com/JazielIsai/data_table_lib';
+const storybook = 'https://jazielisai.github.io/data_table_lib/storybook/';
 
 const heroRows = [
   { id: 1, name: 'Ana García', team: 'Diseño', status: 'Activo' },
@@ -90,6 +91,7 @@ function App() {
         <a href="./#demo">Demo</a>
         <a href="./#instalacion">Instalación</a>
         <a href="?page=docs#instalar-y-ejecutar" aria-current={docsPage ? 'page' : undefined}>Documentación</a>
+        <a href={storybook}>Storybook</a>
         <a className="nav-github" href={repository} target="_blank" rel="noreferrer">GitHub</a>
       </nav>
     </header>
