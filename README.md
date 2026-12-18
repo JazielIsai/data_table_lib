@@ -482,7 +482,7 @@ Los enlaces de vistas compartidas y las vistas guardadas rechazan datos malforma
 | `columnPreferencesKey` | `string` | Guarda preferencias de columnas en `localStorage`. |
 | `resizableColumns`, `columnWidths`, `defaultColumnWidths`, `onColumnWidthsChange` | booleano, mapa de anchos, mapa, función | Ajuste del ancho con puntero o flechas. `columnWidths` permite controlarlo desde la aplicación; la clave de preferencias guarda los anchos locales. |
 | `pinActions` | `boolean` | Mantiene la columna de acciones pegada al borde derecho durante el desplazamiento horizontal. |
-| `csvExport` | objeto | Muestra «Exportar CSV». Configura `filename`, `scope` (`filtered`, `page` o `selected`) y opcionalmente `onExport(rows, context)`. |
+| `csvExport` | objeto | Muestra «Exportar CSV». Configura `filename`, `scope` (`filtered`, `page` o `selected`), `formats` (`csv`, `xlsx`), `sheetName` y opcionalmente `onExport(rows, context)`. |
 | `loading`, `error`, `onRetry`, `refreshing` | `boolean`, `ReactNode`, función, `boolean` | Estado de carga y aviso de error. `onRetry` añade **Reintentar** junto al error; `refreshing` atenúa las filas visibles mientras llegan datos nuevos. |
 | `emptyMessage`, `loadingMessage` | `ReactNode` | Textos de estado. |
 | `className` | `string` | Clase adicional del contenedor. |
@@ -514,10 +514,12 @@ Usa `pinned: 'left'` o `pinned: 'right'` en una columna para mantenerla visible 
 ```jsx
 <Table columns={columns} rows={rows} resizableColumns
   columnPreferencesKey="pedidos-columnas"
-  csvExport={{ filename: 'pedidos.csv', scope: 'filtered' }} />
+  csvExport={{ filename: 'pedidos', scope: 'filtered', formats: ['csv', 'xlsx'] }} />
 ```
 
 El CSV integrado contiene las columnas visibles, omite botones y protege los valores que una hoja de cálculo podría interpretar como fórmulas. `filtered` exporta las filas cargadas tras búsqueda, filtros y ordenamiento; `page` exporta sólo la página actual; `selected` exporta las filas cargadas que estén seleccionadas. Con operaciones delegadas al servidor, estos alcances sólo cubren las filas cargadas. Usa `onExport(rows, context)` para solicitar al servidor un archivo completo; el callback sustituye la descarga integrada. Puede devolver un `Blob` o `{ blob, filename }` para que la librería lo descargue automáticamente. Mientras espera, el botón muestra progreso y bloquea una segunda solicitud; si falla, se muestra un aviso. También puedes devolver `void` y gestionar la descarga desde tu aplicación. `toCsv(rows, columns)` está disponible como utilidad pública para construir el archivo.
+
+Con `formats: ['csv', 'xlsx']` aparecen «Exportar CSV» y «Exportar Excel» (`labels.exportXlsx`). El archivo de Excel no necesita dependencias: un escritor pequeño se descarga sólo al exportar, así que el paquete principal no crece. Tiene una hoja (`sheetName`, por defecto «Datos») con el encabezado en negritas y fijo, y el ancho de cada columna según su contenido. Los números, booleanos y valores `Date` conservan su tipo; en columnas `type: 'number'` el texto numérico pasa a número, y en columnas `date` o `datetime-local` los textos `AAAA-MM-DD` y `AAAA-MM-DDTHH:mm` pasan a fechas de Excel. El resto es texto, que Excel nunca evalúa como fórmula. El archivo va sin comprimir. `filename` puede ir sin extensión: cada formato añade la suya y reemplaza `.csv` o `.xlsx`. `onExport` recibe `context.format`; si devuelve `{ blob, filename }`, ese nombre se usa tal cual. Fuera de la tabla, `toXlsx(rows, columns, { sheetName })` de `@isai_dev/data_table_lib/xlsx` devuelve un `Blob`.
 
 ## Diseño, accesibilidad y desarrollo
 

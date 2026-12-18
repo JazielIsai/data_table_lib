@@ -49,10 +49,12 @@ export function TableToolbar({
         onApply={(saved) => applyView(saved.view)}
         onDelete={(id) => updateSavedViews(savedViews.filter((saved) => saved.id !== id))}
         onCopyLink={copyViewLink} labels={words} />}
-      {showExport && <button type="button" className="dt-button" onClick={exportCsv}
-        disabled={loading || exporting || (csvExport.scope === 'selected' && selected.length === 0)}>
-        <ActionIcon name="download" />{exporting ? words.exportingCsv : words.exportCsv}
-      </button>}
+      {showExport && (csvExport.formats?.length ? csvExport.formats : ['csv']).map((format) =>
+        <button key={format} type="button" className="dt-button" onClick={() => exportCsv(format)}
+          disabled={loading || Boolean(exporting) || (csvExport.scope === 'selected' && selected.length === 0)}>
+          <ActionIcon name="download" />
+          {exporting === format ? words.exportingCsv : format === 'xlsx' ? words.exportXlsx : words.exportCsv}
+        </button>)}
     </div>
   );
 }

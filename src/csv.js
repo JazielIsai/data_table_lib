@@ -12,17 +12,22 @@ export function toCsv(rows, columns) {
   return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
 
-export function downloadBlob(blob, filename = 'datos.csv') {
+/**
+ * Downloads a blob. With an extension, the name gets it, replacing .csv or .xlsx; without one
+ * the name is used as given.
+ */
+export function downloadBlob(blob, filename, extension = 'csv') {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = filename.toLowerCase().endsWith('.csv') ? filename : `${filename}.csv`;
+  const name = filename || 'datos';
+  link.download = extension ? `${name.replace(/\.(csv|xlsx)$/i, '')}.${extension}` : name;
   document.body.append(link);
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-export function downloadCsv(csv, filename = 'datos.csv') {
+export function downloadCsv(csv, filename) {
   downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), filename);
 }
