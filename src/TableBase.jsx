@@ -10,6 +10,8 @@ import { loadLayoutPreference, saveLayoutPreference } from './layoutState.js';
 import { routerUrl, useInitialView, useViewActions } from './useTableView.js';
 import { localeLabels } from './locales.js';
 import { useRowEditing } from './useRowEditing.js';
+import { useRowImport } from './useRowImport.js';
+import { ImportDialog } from './ImportDialog.jsx';
 import { useCsvExport } from './useCsvExport.js';
 import { useVirtualRows } from './useVirtualRows.js';
 import { useRemoteRows } from './useRemoteRows.js';
@@ -46,7 +48,7 @@ export function DataTable({
   allowLayoutChange = false, layoutPreferencesKey, gallery = {},
   view: controlledView, defaultView, onViewChange, viewsKey,
   shareableViews = false, syncViewToUrl = false,
-  rowSchema, loading: loadingProp = false, error, onRetry, refreshing: refreshingProp = false, loadingMessage: customLoadingMessage,
+  rowSchema, rowImport, loading: loadingProp = false, error, onRetry, refreshing: refreshingProp = false, loadingMessage: customLoadingMessage,
   editMode = 'immediate', onSave, onCancel, cellNavigation,
   previousLabel: customPreviousLabel, nextLabel: customNextLabel,
   saveLabel: customSaveLabel, cancelLabel: customCancelLabel,
@@ -121,6 +123,7 @@ export function DataTable({
   const refreshing = refreshingProp || remote.refreshing;
   const saveMode = editable && editMode === 'save';
   const { exporting, exportError, runExport } = useCsvExport({ csvExport, words });
+  const importState = useRowImport({ rowImport, columns, rowSchema: editable ? rowSchema : undefined, words });
   const { drafts, validation, saving, saveErrors, fileVersions, updateEdit, clearDraft, saveRow } =
     useRowEditing({ columns, saveMode, rowSchema, visibleFieldsRef, onSave: onSave && remote.enabled
       ? async (draft, originalRow) => { await onSave(draft, originalRow); remote.retry(); }
@@ -315,14 +318,14 @@ export function DataTable({
   return (
     <div className={`dt-container ${refreshing ? 'dt-refreshing' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
       lang={activeLocale}>
-      {(showSearch || showImageViewControl || showColumnControl || showLayoutControl || showExport || showViewMenu) && <TableToolbar {...{
+      {(showSearch || showImageViewControl || showColumnControl || showLayoutControl || showExport || showViewMenu || importState.enabled) && <TableToolbar {...{
         words, searchPlaceholder, search, changeSearch, showSearch, showLayoutControl,
         layout, controlledLayout, onLayoutChange, changeLayout, showImageViewControl, imageView,
         controlledImageView, onImageViewChange, changeImageView, showColumnControl, customizableColumns, preferenceVisibleFields,
         moveColumn, toggleColumn, resetColumns, orderReadOnly, visibilityReadOnly, showViewMenu,
         savedViews, currentView, columns, viewOptions, viewsKey, linksEnabled,
         updateSavedViews, applyView, copyViewLink, showExport, exportCsv, loading,
-        exporting, csvExport, selected
+        exporting, csvExport, selected, importState
       }} />}
       {error && !onRetry && <div className="dt-message dt-error" role="alert">{error}</div>}
       {[remote.error && [remote.error, remote.retry], error && onRetry && [error, onRetry]]
@@ -332,6 +335,8 @@ export function DataTable({
             <button type="button" className="dt-button" onClick={retry}>{words.retry}</button>
           </div>)}
       {exportError && <div className="dt-message dt-error" role="alert">{exportError}</div>}
+      {importState.readError && <div className="dt-message dt-error" role="alert">{importState.readError}</div>}
+      <ImportDialog state={importState} columns={columns} labels={words} />
       {selectable && selected.length > 0 && bulkActionItems.length > 0 &&
         <div className="dt-bulk-bar" role="toolbar" aria-label={words.bulkActions}>
           <strong aria-live="polite">{words.selectedCount(selected.length)}</strong>

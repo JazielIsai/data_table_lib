@@ -58,10 +58,16 @@ export default function EditableExample() {
     setMessage(`Se guardó ${draft.name}`);
   };
 
+  const importRows = (imported) => {
+    setRows((current) => [...current, ...imported.map((row, index) =>
+      ({ status: 'Activo', ...row, id: Date.now() + index }))]);
+    setMessage(`Se importaron ${imported.length} filas`);
+  };
+
   return <>
-    <p>Modifica una celda. Cada fila conserva un borrador hasta Guardar o Cancelar.</p>
+    <p>Modifica una celda. Cada fila conserva un borrador hasta Guardar o Cancelar. «Importar» acepta un CSV o Excel con columnas Nombre y Equipo.</p>
     <TableEdit columns={columns} rows={rows} caption="Editar personas"
-      editMode="save" onSave={save} />
+      editMode="save" onSave={save} rowImport={{ onImport: importRows }} />
     <p aria-live="polite">{message}</p>
     <SchemaProducts />
   </>;

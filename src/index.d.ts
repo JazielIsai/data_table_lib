@@ -164,6 +164,31 @@ export interface TableLabels {
   clearSelection?: string;
   exportCsv?: string;
   exportXlsx?: string;
+  importRows?: string;
+  importTitle?: string;
+  importColumns?: string;
+  importSkip?: string;
+  importColumn?: (number: number) => string;
+  importLine?: string;
+  importErrors?: string;
+  importYes?: string;
+  importNo?: string;
+  importChecking?: string;
+  importSummary?: (valid: number, invalid: number) => string;
+  importConfirm?: (count: number, skipped: number) => string;
+  importMore?: (count: number) => string;
+  importing?: string;
+  importCancel?: string;
+  importClose?: string;
+  importEmpty?: string;
+  importTooLarge?: (size: string) => string;
+  importUnsupported?: string;
+  importReadError?: string;
+  importFailed?: string;
+  importInvalidNumber?: string;
+  importInvalidDate?: string;
+  importInvalidOption?: string;
+  importInvalidBoolean?: string;
   exportingCsv?: string;
   exportError?: string;
   resizeColumn?: (header: string) => string;
@@ -205,6 +230,17 @@ export interface TableRowsResult<Row extends TableRow = TableRow> {
 export interface TableUrlView {
   value: string | null | undefined;
   onChange: (encoded: string | null) => void;
+}
+/** «Importar»: reads CSV or Excel, previews it and hands the valid rows to the app. */
+export interface TableRowImport<Row extends TableRow = TableRow> {
+  /** Accepted files. Defaults to both. */
+  formats?: Array<'csv' | 'xlsx'>;
+  /** Receives only valid rows, converted to each column's type. Throw to show an error. */
+  onImport: (rows: Partial<Row>[], context: { fileName: string }) => void | Promise<void>;
+  /** A Standard Schema for each row; in TableEdit, rowSchema is used when this is missing. */
+  schema?: TableRowSchema;
+  /** Largest file in bytes. Defaults to 10 MB. */
+  maxSize?: number;
 }
 export interface TableSavedView { id: string; name: string; view: TableView; createdAt: string }
 export interface TableCsvExport<Row extends TableRow = TableRow> {
@@ -300,6 +336,7 @@ interface BaseProps<Row extends TableRow> {
   onColumnWidthsChange?: (widths: Record<string, number>) => void;
   pinActions?: boolean;
   csvExport?: TableCsvExport<Row>;
+  rowImport?: TableRowImport<Row>;
   /** Controlled view. Each field feeds the matching piece unless that piece has its own controlled prop. */
   view?: TableView;
   /** Initial view for uncontrolled state. */
@@ -375,6 +412,8 @@ export declare function TableEdit<Row extends TableRow = TableRow>(props: TableE
 /** New search parameters with the view set, or removed when empty; other parameters stay. */
 export declare function withView(params: URLSearchParams | string | Record<string, string>,
   encoded: string | null | undefined, param?: string): URLSearchParams;
+/** Reads CSV text into rows of strings; detects comma, semicolon or tab. */
+export declare function parseCsv(text: string, options?: { delimiter?: string }): string[][];
 export declare function toCsv<Row extends TableRow>(rows: Row[], columns: TableColumn<Row>[]): string;
 export declare function encodeView(view: TableView): string;
 export declare function decodeView(text: string | null | undefined): TableView | null;

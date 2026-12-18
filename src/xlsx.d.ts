@@ -6,3 +6,9 @@ import type { TableColumn, TableRow } from './index';
  */
 export function toXlsx<Row extends TableRow>(rows: Row[], columns: TableColumn<Row>[],
   options?: { sheetName?: string }): Blob;
+
+/**
+ * Reads the first sheet of an .xlsx file: text, numbers, booleans and Date values for cells
+ * formatted as dates; empty cells are null. Needs DecompressionStream for compressed files.
+ */
+export function fromXlsx(file: Blob | ArrayBuffer): Promise<Array<Array<string | number | boolean | Date | null>>>;

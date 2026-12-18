@@ -129,3 +129,15 @@ export const ExcelTable = () => <Table columns={[{ field: 'name' }]} rows={[]}
   } }} />;
 // @ts-expect-error only csv and xlsx
 export const BadFormat = () => <Table rows={[]} csvExport={{ formats: ['pdf'] }} />;
+
+import { parseCsv } from '@isai_dev/data_table_lib';
+import { fromXlsx } from '@isai_dev/data_table_lib/xlsx';
+export const Importing = () => <TableEdit<Product> columns={[{ field: 'name', type: 'text' }]} rows={[]}
+  rowImport={{ formats: ['csv'], maxSize: 1024, onImport: async (rows, { fileName }) => {
+    const first: Partial<Product> | undefined = rows[0];
+    void first; void fileName;
+  } }} />;
+export const parsed: string[][] = parseCsv('a;b');
+export const read: Promise<Array<Array<string | number | boolean | Date | null>>> = fromXlsx(new Blob());
+// @ts-expect-error onImport is required
+export const NoImport = () => <Table rows={[]} rowImport={{ formats: ['csv'] }} />;
