@@ -30,6 +30,8 @@ export interface TableImageValue {
   width?: number;
   height?: number;
 }
+/** Builds the URL of a photo at a width, like next/image's loader. */
+export type TableImageLoader = (image: { src: string; width: number; quality?: number }) => string;
 export interface TableOption { value: string | number; label: ReactNode }
 export interface TableColumn<Row extends TableRow = TableRow> {
   field: string;
@@ -70,6 +72,8 @@ export interface TableColumn<Row extends TableRow = TableRow> {
   style?: CSSProperties;
   imageAlt?: string | ((value: unknown, row: Row) => string);
   imageFit?: 'cover' | 'contain';
+  /** Resized copies for srcSet; overrides the table's imageLoader. null turns it off. */
+  imageLoader?: TableImageLoader | null;
   imagePosition?: CSSProperties['objectPosition'];
   imageFallback?: ReactNode;
   previewable?: boolean;
@@ -343,6 +347,8 @@ interface BaseProps<Row extends TableRow> {
   onColumnWidthsChange?: (widths: Record<string, number>) => void;
   pinActions?: boolean;
   csvExport?: TableCsvExport<Row>;
+  /** Builds resized copies of photos (Cloudinary, Imgix, Next…) for every image column. */
+  imageLoader?: TableImageLoader;
   rowImport?: TableRowImport<Row>;
   /** Controlled view. Each field feeds the matching piece unless that piece has its own controlled prop. */
   view?: TableView;
