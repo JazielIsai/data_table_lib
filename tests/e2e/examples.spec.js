@@ -219,6 +219,18 @@ test('arrow keys move through a virtualized editable table', async ({ page }) =>
   expect(accessibility.violations).toEqual([]);
 });
 
+test('the controls switch to French and Portuguese', async ({ page }) => {
+  await page.goto('./');
+  const table = page.locator('.dt-container').filter({ has: page.getByRole('table', { name: 'Personas', exact: true }) });
+  await page.getByLabel('Idioma de los controles').selectOption('fr');
+  await expect(table).toHaveAttribute('lang', 'fr-FR');
+  await expect(table.getByRole('button', { name: 'Exporter vers Excel' })).toBeVisible();
+  await expect(table.getByText('1–10 sur 12')).toBeVisible();
+  await page.getByLabel('Idioma de los controles').selectOption('pt');
+  await expect(table.getByRole('button', { name: 'Próxima' })).toBeVisible();
+  await expect(table.getByText('Linhas por página')).toBeVisible();
+});
+
 test('dark mode follows the system, a .dark or .light class, and the shadcn theme', async ({ page }) => {
   const { readFile } = await import('node:fs/promises');
   await page.emulateMedia({ colorScheme: 'light' });
