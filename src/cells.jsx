@@ -1,5 +1,6 @@
 import { ActionIcon, isActionIconName } from './ActionIcon.jsx';
 import { ImageCell } from './ImageCell.jsx';
+import { UploadCell } from './UploadCell.jsx';
 
 export function SelectionHeader({ checked, mixed, onChange, label }) {
   return <input type="checkbox" checked={checked} aria-checked={mixed ? 'mixed' : checked}
@@ -26,12 +27,16 @@ export function ActionButton({ action, onClick, disabled }) {
 }
 
 export function cellContent({ row, column, rowIndex, rowId, imageView, imageOpenLabel, onImageOpen,
-  editable, saveMode, onEdit, error, errorId, disabled, fileVersion, selectOptionLabel, words }) {
+  editable, saveMode, onEdit, error, errorId, disabled, fileVersion, selectOptionLabel, words, photoUpload }) {
   const value = row?.[column.field];
   const label = column.headerName || column.field;
   const canEdit = editable && column.editable !== false;
   const interactive = canEdit && (saveMode || column.onChange || column.onValueChange);
   if (typeof column.renderCell === 'function') return column.renderCell(value, row, rowIndex);
+  if (column.type === 'image' && canEdit && column.upload && photoUpload) return <UploadCell value={value}
+    row={row} column={column} view={imageView} openLabel={imageOpenLabel} words={words} label={label}
+    disabled={disabled} upload={photoUpload}
+    onOpen={column.previewable || column.onImageClick ? () => onImageOpen(value, row, column) : undefined} />;
   if (column.type === 'image') return <ImageCell value={value} row={row} column={column}
     view={imageView} openLabel={imageOpenLabel} labels={words}
     onOpen={column.previewable || column.onImageClick ? () => onImageOpen(value, row, column) : undefined} />;

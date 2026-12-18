@@ -10,7 +10,7 @@ export function TableGrid({
   words, sortable, sort, changeSort, resizableColumns, startResize, changeColumnWidth,
   pinClass, pinStyle, pinActions, actionsHeader, filters, changeFilter,
   loadingMessage, emptyMessage, getRowId, imageView, openImage, errorPrefix,
-  editable, saveMode, drafts, saving, validation, saveErrors, fileVersions, updateEdit,
+  editable, saveMode, drafts, saving, validation, saveErrors, fileVersions, updateEdit, setValue, photoUploads,
   saveRow, clearDraft, onSave, onCancel, saveLabel, cancelLabel, actionItems, legacyEditActions,
   refreshing = false, cellNavigation = false, scrollToRow
 }) {
@@ -130,7 +130,15 @@ export function TableGrid({
                       }, editable, saveMode, error: fieldError,
                       errorId, disabled, fileVersion: fileVersions[key] ?? 0,
                       selectOptionLabel: words.selectOption, words,
-                      onEdit: (event) => updateEdit(event, originalRow, column, id) })}
+                      onEdit: (event) => updateEdit(event, originalRow, column, id),
+                      photoUpload: column.type === 'image' && column.upload && photoUploads ? {
+                        state: photoUploads.stateOf(id, column),
+                        start: (file) => photoUploads.start(file, { row: originalRow, column, id }),
+                        cancel: () => photoUploads.cancel(id, column),
+                        retry: () => photoUploads.retry(id, column),
+                        dismiss: () => photoUploads.dismiss(id, column),
+                        remove: () => setValue(originalRow, column, id, null)
+                      } : undefined })}
                     {fieldError && <span className="dt-field-error" id={errorId}>{fieldError}</span>}
                   </td>;
                 })}
@@ -147,12 +155,13 @@ export function TableGrid({
                         : action.onClick?.(originalRow, event)} />)}
                     {saveMode && drafts[key] && <>
                       <button type="button" className="dt-button dt-primary" data-dt-action="save"
-                        disabled={disabled || !onSave} onClick={() => saveRow(id, originalRow)}>
+                        disabled={disabled || !onSave || Boolean(photoUploads?.pending(id))}
+                        onClick={() => saveRow(id, originalRow)}>
                         <ActionIcon name="check" />
-                        {disabled ? loadingMessage : saveLabel}
+                        {disabled ? loadingMessage : photoUploads?.pending(id) ? words.uploadWaiting : saveLabel}
                       </button>
                       <button type="button" className="dt-button" disabled={disabled} data-dt-action="cancel"
-                        onClick={() => { clearDraft(key); onCancel?.(originalRow); }}>
+                        onClick={() => { photoUploads?.cancelRow(id); clearDraft(key); onCancel?.(originalRow); }}>
                         <ActionIcon name="close" />
                         {cancelLabel}
                       </button>

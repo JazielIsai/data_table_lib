@@ -11,6 +11,7 @@ import { routerUrl, useInitialView, useViewActions } from './useTableView.js';
 import { localeLabels } from './locales.js';
 import { useRowEditing } from './useRowEditing.js';
 import { useRowImport } from './useRowImport.js';
+import { usePhotoUploads } from './usePhotoUploads.js';
 import { ImportDialog } from './ImportDialog.jsx';
 import { PrintFrame } from './PrintFrame.jsx';
 import { useCsvExport } from './useCsvExport.js';
@@ -130,10 +131,11 @@ export function DataTable({
   const { exporting, exportError, runExport, printJob, endPrint } = useCsvExport({ csvExport, words,
     printDefaults: { title: typeof caption === 'string' ? caption : undefined, locale: activeLocale } });
   const importState = useRowImport({ rowImport, columns, rowSchema: editable ? rowSchema : undefined, words });
-  const { drafts, validation, saving, saveErrors, fileVersions, updateEdit, clearDraft, saveRow } =
+  const { drafts, validation, saving, saveErrors, fileVersions, updateEdit, setValue, clearDraft, saveRow } =
     useRowEditing({ columns, saveMode, rowSchema, visibleFieldsRef, onSave: onSave && remote.enabled
       ? async (draft, originalRow) => { await onSave(draft, originalRow); remote.retry(); }
       : onSave });
+  const photoUploads = usePhotoUploads({ setValue, words });
   const actionItems = Array.isArray(actions) ? actions : [];
   const bulkActionItems = Array.isArray(bulkActions) ? bulkActions : [];
   const hasActions = actionItems.length > 0 || saveMode;
@@ -394,7 +396,7 @@ export function DataTable({
         pinClass, pinStyle, pinActions, actionsHeader, filters, changeFilter,
         loadingMessage, emptyMessage, getRowId, imageView, openImage, errorPrefix,
         editable, saveMode, drafts, saving, validation, saveErrors,
-        fileVersions, updateEdit, saveRow, clearDraft, onSave, onCancel,
+        fileVersions, updateEdit, setValue, photoUploads, saveRow, clearDraft, onSave, onCancel,
         saveLabel, cancelLabel, actionItems, legacyEditActions,
         refreshing, scrollToRow,
         cellNavigation: cellNavigation ?? editable

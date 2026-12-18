@@ -43,9 +43,15 @@ export function useRowEditing({ columns, saveMode, onSave, rowSchema, visibleFie
         ? [...previous.filter((item) => String(item) !== String(optionValue)), optionValue]
         : previous.filter((item) => String(item) !== String(optionValue));
     } else value = event.target.value;
+    applyValue(key, originalRow, column, value, event);
+  };
+  /** A value from somewhere other than an input, such as a finished photo upload. */
+  const setValue = (originalRow, column, id, value) =>
+    applyValue(String(id), originalRow, column, value, undefined);
+  const applyValue = (key, originalRow, column, value, event) => {
     if (!saveMode) {
       if (column.onValueChange) column.onValueChange(value, originalRow, event);
-      else column.onChange?.(event, originalRow);
+      else column.onChange?.(event ?? { target: { value } }, originalRow);
       return;
     }
     const draft = { ...originalRow, ...drafts[key], [column.field]: value };
@@ -121,6 +127,6 @@ export function useRowEditing({ columns, saveMode, onSave, rowSchema, visibleFie
     const fromColumns = Object.fromEntries(Object.entries(validation[key] ?? {}).filter(([, message]) => message));
     return [key, { ...fromSchema, ...fromColumns }];
   })) : validation;
-  return { drafts, validation: shownValidation, saving, saveErrors, fileVersions, updateEdit, clearDraft,
-    saveRow };
+  return { drafts, validation: shownValidation, saving, saveErrors, fileVersions, updateEdit, setValue,
+    clearDraft, saveRow };
 }
