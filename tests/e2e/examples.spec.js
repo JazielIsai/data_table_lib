@@ -57,6 +57,23 @@ test('the basic example downloads an Excel file', async ({ page }, testInfo) => 
   expect(bytes.includes(Buffer.from('xl/worksheets/sheet1.xml'))).toBe(true);
 });
 
+test('importing a semicolon CSV previews errors and adds the valid rows', async ({ page }) => {
+  await page.goto('./');
+  const editor = page.getByRole('table', { name: 'Editar personas' });
+  const before = await editor.locator('tbody tr').count();
+  await page.locator('input[type="file"]').first().setInputFiles({ name: 'personas.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('\uFEFFNombre;Equipo\r\nBea Nueva;Diseño\r\nX;Ventas\r\n') });
+  const dialog = page.getByRole('dialog', { name: 'Importar filas' });
+  await expect(dialog.getByText('1 fila válida · 1 con errores')).toBeVisible();
+  await expect(dialog.getByText('Equipo: Opción no válida')).toBeVisible();
+  const accessibility = await new AxeBuilder({ page }).include('.dt-import-dialog').analyze();
+  expect(accessibility.violations).toEqual([]);
+  await dialog.getByRole('button', { name: 'Agregar 1 fila (se omite 1 con errores)' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(editor.locator('tbody tr')).toHaveCount(before + 1);
+  await expect(editor.getByRole('textbox', { name: 'Nombre' }).last()).toHaveValue('Bea Nueva');
+});
+
 test('gallery and editable table have no detectable accessibility violations', async ({ page }) => {
   await page.goto('./');
   for (const index of [1, 4]) {
