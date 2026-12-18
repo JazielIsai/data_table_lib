@@ -55,8 +55,11 @@ function readNumber(value) {
   return text !== '' && Number.isFinite(number) ? number : null;
 }
 
-const TRUE = new Set(['true', 'si', 'yes', 'y', 's', '1', 'x', 'verdadero', 'activo', 'on']);
-const FALSE = new Set(['false', 'no', 'n', '0', 'falso', 'inactivo', 'off']);
+// Yes and no in Spanish, English, Portuguese and French, without accents.
+const TRUE = new Set(['true', 'si', 'yes', 'y', 's', '1', 'x', 'verdadero', 'activo', 'on',
+  'sim', 'verdadeiro', 'ativo', 'oui', 'o', 'vrai', 'actif']);
+const FALSE = new Set(['false', 'no', 'n', '0', 'falso', 'inactivo', 'off',
+  'nao', 'inativo', 'non', 'faux', 'inactif']);
 
 function readOption(value, column) {
   const options = column.options ?? [];

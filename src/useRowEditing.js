@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { checkSchema } from './schema.js';
 
 /** Row drafts, validation and saving for TableEdit's save mode and immediate edits. */
-export function useRowEditing({ columns, saveMode, onSave, rowSchema, visibleFieldsRef }) {
+export function useRowEditing({ columns, saveMode, onSave, rowSchema, visibleFieldsRef, saveError }) {
   const [drafts, setDrafts] = useState({});
   const [validation, setValidation] = useState({});
   const [saving, setSaving] = useState({});
@@ -114,7 +114,7 @@ export function useRowEditing({ columns, saveMode, onSave, rowSchema, visibleFie
       await onSave(saved, originalRow);
       clearDraft(key);
     } catch (cause) {
-      setSaveErrors((current) => ({ ...current, [key]: cause?.message || 'No se pudo guardar' }));
+      setSaveErrors((current) => ({ ...current, [key]: cause?.message || saveError }));
     } finally {
       setSaving((current) => ({ ...current, [key]: false }));
     }

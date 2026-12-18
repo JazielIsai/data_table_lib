@@ -182,3 +182,15 @@ export const Themed = () => <Table<Product> rows={[]} columns={[{ field: 'name' 
     cell: (row, column) => `${column.field}-${row.name}` }} />;
 // @ts-expect-error unknown scheme
 export const BadScheme = () => <Table rows={[]} colorScheme="sepia" />;
+
+import { pt, fr } from '@isai_dev/data_table_lib/locales';
+import type { TableLocale } from '@isai_dev/data_table_lib';
+const italian: TableLocale = { code: 'it', labels: { save: 'Salva', selectRow: (id) => `Seleziona ${id}` } };
+export const Languages = () => <>
+  <Table rows={[]} locale={pt} /><Table rows={[]} locale={fr} /><Table rows={[]} locale={italian} />
+</>;
+export const complete: string = pt.labels.saveError;
+// @ts-expect-error a locale needs a code
+export const NoCode = () => <Table rows={[]} locale={{ labels: {} }} />;
+// @ts-expect-error Portuguese is an object from /locales
+export const PtName = () => <Table rows={[]} locale="pt" />;

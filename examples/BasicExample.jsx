@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Table } from '@isai_dev/data_table_lib';
+import { pt, fr } from '@isai_dev/data_table_lib/locales';
 import { initialPeople } from './data.js';
+
+const languages = { es: 'es', en: 'en', pt, fr };
 
 const columns = [
   { field: 'name', headerName: 'Nombre', sortable: true, filterable: true, width: 190 },
@@ -11,10 +14,19 @@ const columns = [
 export default function BasicExample() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [lastOpened, setLastOpened] = useState('');
+  const [language, setLanguage] = useState('es');
 
   return <>
     <p>Busca, filtra, ordena y selecciona filas. La paginación se hace en el navegador.</p>
-    <Table columns={columns} rows={initialPeople} caption="Personas" searchable
+    <p><label>Idioma de los controles{' '}
+      <select value={language} onChange={(event) => setLanguage(event.target.value)}>
+        <option value="es">Español</option>
+        <option value="en">English</option>
+        <option value="pt">Português</option>
+        <option value="fr">Français</option>
+      </select>
+    </label></p>
+    <Table locale={languages[language]} columns={columns} rows={initialPeople} caption="Personas" searchable
       paginationEnabled selectable selectedRowIds={selectedIds}
       resizableColumns pinActions columnPreferencesKey="demo-personas-columnas"
       csvExport={{ filename: 'personas', scope: 'filtered', formats: ['csv', 'xlsx', 'print'] }}

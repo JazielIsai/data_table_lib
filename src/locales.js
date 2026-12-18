@@ -2,7 +2,7 @@ export const localeLabels = {
   es: {
     actionsHeader: 'Acciones', emptyMessage: 'No hay datos', loadingMessage: 'Cargando…',
     searchPlaceholder: 'Buscar…', previous: 'Anterior', next: 'Siguiente',
-    save: 'Guardar', cancel: 'Cancelar', yes: 'Sí', no: 'No',
+    save: 'Guardar', cancel: 'Cancelar', yes: 'Sí', no: 'No', saveError: 'No se pudo guardar',
     imageFallback: 'Sin foto', imageAlt: (name) => `Foto de ${name}`,
     range: (first, last, total) => `${first}–${last} de ${total}`,
     search: 'Buscar en la tabla', filter: (header) => `Filtrar ${header}`,
@@ -59,7 +59,7 @@ export const localeLabels = {
   en: {
     actionsHeader: 'Actions', emptyMessage: 'No data', loadingMessage: 'Loading…',
     searchPlaceholder: 'Search…', previous: 'Previous', next: 'Next',
-    save: 'Save', cancel: 'Cancel', yes: 'Yes', no: 'No',
+    save: 'Save', cancel: 'Cancel', yes: 'Yes', no: 'No', saveError: 'Could not save',
     imageFallback: 'No photo', imageAlt: (name) => `Photo of ${name}`,
     range: (first, last, total) => `${first}–${last} of ${total}`,
     search: 'Search table', filter: (header) => `Filter ${header}`,
@@ -114,3 +114,25 @@ export const localeLabels = {
     viewLinkManual: 'Copy this link'
   }
 };
+
+/** A language tag Intl accepts, or English: a bad code must not break sorting or printing. */
+function languageTag(code) {
+  try {
+    return Intl.getCanonicalLocales(code)[0] ?? 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+/**
+ * The language code and texts for the locale prop: 'es', 'en' or { code, labels }.
+ * Texts missing from a locale object show in English.
+ */
+export function resolveLocale(locale) {
+  if (locale && typeof locale === 'object') {
+    const given = Object.entries(locale.labels ?? {}).filter(([, text]) => text !== undefined);
+    return { code: languageTag(locale.code), words: { ...localeLabels.en, ...Object.fromEntries(given) } };
+  }
+  const code = locale === 'en' ? 'en' : 'es';
+  return { code, words: localeLabels[code] };
+}

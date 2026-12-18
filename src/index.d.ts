@@ -133,7 +133,10 @@ export interface LegacyEditAction<Row extends TableRow = TableRow>
 }
 export interface TableSort { field: string; direction: 'asc' | 'desc' }
 export interface TablePagination { pageIndex: number; pageSize: number }
+/** A language: its code (BCP 47) and texts. Missing texts show in English. */
+export interface TableLocale { code: string; labels?: TableLabels }
 export interface TableLabels {
+  saveError?: string;
   actionsHeader?: string;
   emptyMessage?: string;
   loadingMessage?: string;
@@ -308,7 +311,8 @@ export interface TableCsvExport<Row extends TableRow = TableRow> {
 }
 interface BaseProps<Row extends TableRow> {
   /** Built-in UI language; labels override individual strings. Defaults to Spanish. */
-  locale?: 'es' | 'en';
+  /** 'es' (default), 'en', or a locale object such as pt and fr from /locales. */
+  locale?: 'es' | 'en' | TableLocale;
   columns?: TableColumn<Row>[];
   rows?: Row[];
   actions?: TableAction<Row>[];
