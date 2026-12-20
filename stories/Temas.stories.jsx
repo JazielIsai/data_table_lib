@@ -7,7 +7,7 @@ export default {
   args: {
     caption: 'Personas', columns: peopleColumns, rows: people,
     searchable: true, paginationEnabled: true, selectable: true,
-    actions: [{ label: 'Ver', onClick: () => {} }, { label: 'Quitar', variant: 'danger', onClick: () => {} }]
+    actions: [{ label: 'Ver', variant: 'primary', onClick: () => {} }, { label: 'Quitar', variant: 'danger', onClick: () => {} }]
   },
   parameters: { docs: { description: { component:
     'Estas historias fijan el tema. En las demás, cámbialo con la barra superior.' } } }

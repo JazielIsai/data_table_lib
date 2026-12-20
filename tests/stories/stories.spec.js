@@ -67,3 +67,38 @@ test('the toolbar changes language, theme and scheme', async ({ page }) => {
   expect(look.scheme).toContain('dark');
   expect(look.accent).toMatch(/oklch\((0\.922|92\.2%)/);
 });
+
+test('a wide read-only table scrolls with the keyboard, and only when it needs to', async ({ page }) => {
+  const wide = stories.find((story) => story.name === 'Ancha y sólo de lectura');
+  await page.setViewportSize({ width: 375, height: 700 });
+  await open(page, wide.id);
+  const area = page.getByRole('group', { name: 'Ventas por mes' });
+  await expect(area).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(area).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => area.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  const { violations } = await new AxeBuilder({ page }).include('#storybook-root').analyze();
+  expect(violations.map((item) => item.id)).toEqual([]);
+  await page.setViewportSize({ width: 2400, height: 700 });
+  await expect(page.locator('.dt-scroll')).not.toHaveAttribute('tabindex');
+});
+
+test('a table with its own controls gets no extra tab stop', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await open(page, stories.find((story) => story.name === 'Básica').id);
+  await expect(container(page)).toBeVisible();
+  expect(await page.locator('.dt-scroll').evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  await expect(page.locator('.dt-scroll')).not.toHaveAttribute('tabindex');
+});
+
+for (const story of stories.filter((entry) => entry.title === 'Temas')) {
+  test(`${story.name}: buttons keep their contrast under the pointer`, async ({ page }) => {
+    await open(page, story.id);
+    for (const name of ['Ver', 'Quitar']) {
+      await page.getByRole('button', { name, exact: true }).first().hover();
+      const { violations } = await new AxeBuilder({ page }).include('#storybook-root .dt-actions').withRules(['color-contrast']).analyze();
+      expect(violations.flatMap((item) => item.nodes.map((node) => `${name} ${node.any[0].data.contrastRatio}`))).toEqual([]);
+    }
+  });
+}

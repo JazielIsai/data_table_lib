@@ -2,6 +2,7 @@ import { joinClasses, slotClass } from './classNames.js';
 import { ActionIcon } from './ActionIcon.jsx';
 import { ActionButton, SelectionHeader, cellContent } from './cells.jsx';
 import { handleCellKey } from './cellNavigation.js';
+import { useScrollStop } from './useScrollStop.js';
 
 /** The table layout: headers, filters, rows (virtualized or not) and inline editing. */
 export function TableGrid({
@@ -16,9 +17,12 @@ export function TableGrid({
   refreshing = false, cellNavigation = false, scrollToRow, classNames = {}
 }) {
   const hintId = cellNavigation ? `${errorPrefix}-cell-keys` : undefined;
+  const scrollStop = useScrollStop(scrollRef);
+  const captionId = scrollStop && caption ? `${errorPrefix}-caption` : undefined;
   return (
     <div className={`dt-scroll ${virtualEnabled ? 'dt-scroll-virtual' : ''}`}
-      ref={scrollRef} tabIndex={virtualEnabled ? 0 : undefined}
+      ref={scrollRef} tabIndex={virtualEnabled || scrollStop ? 0 : undefined}
+      role={captionId && 'group'} aria-labelledby={captionId}
       style={virtualEnabled ? { maxHeight: virtualHeight } : undefined}>
       {hintId && <span className="dt-visually-hidden" id={hintId}>
         {words.cellNavigationHint(saveMode)}</span>}
@@ -28,7 +32,7 @@ export function TableGrid({
           minWidth: 0 } : undefined}
         aria-busy={loading || refreshing} aria-rowcount={virtualEnabled ? pageRows.length + 1 : undefined}
         aria-describedby={hintId}>
-        {caption && <caption>{caption}</caption>}
+        {caption && <caption id={captionId}>{caption}</caption>}
         {fixedLayout && <colgroup>
           {selectable && <col style={{ width: 42 }} />}
           {visibleColumns.map((column) => <col key={column.field}

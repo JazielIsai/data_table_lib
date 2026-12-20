@@ -35,7 +35,7 @@
 }
 .dt-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .dt-scroll-virtual { overflow: auto; }
-.dt-scroll-virtual:focus-visible { outline: 2px solid var(--dt-focus); outline-offset: -2px; }
+.dt-scroll:focus-visible { outline: 2px solid var(--dt-focus); outline-offset: -2px; }
 .dt-table-virtual thead { position: sticky; top: 0; z-index: 3; background: var(--dt-surface); }
 .dt-table .dt-virtual-spacer td { padding: 0; border: 0; line-height: 0; }
 .dt-table { width: 100%; min-width: 28rem; border-collapse: collapse; text-align: left; }
@@ -195,9 +195,10 @@
 .dt-action-icon { display: block; flex: none; }
 .dt-icon-only { width: 36px; padding-inline: 0; }
 .dt-action-primary { color: var(--dt-accent); border-color: color-mix(in srgb, var(--dt-accent) 32%, var(--dt-separator)); }
-.dt-action-primary:hover { background: color-mix(in srgb, var(--dt-accent) 9%, var(--dt-surface)); }
+/* Over the tinted background the text moves toward the base color, which keeps its contrast. */
+.dt-action-primary:hover { color: color-mix(in srgb, var(--dt-accent) 80%, var(--dt-text)); background: color-mix(in srgb, var(--dt-accent) 9%, var(--dt-surface)); }
 .dt-action-danger { color: var(--dt-danger-text); border-color: color-mix(in srgb, var(--dt-danger) 30%, var(--dt-separator)); }
-.dt-action-danger:hover { background: color-mix(in srgb, var(--dt-danger) 8%, var(--dt-surface)); }
+.dt-action-danger:hover { color: color-mix(in srgb, var(--dt-danger-text) 80%, var(--dt-text)); background: color-mix(in srgb, var(--dt-danger) 8%, var(--dt-surface)); }
 .dt-sort { display: inline-flex; align-items: center; gap: 7px; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .dt-sort:hover { color: var(--dt-text); }
 .dt-sort:focus-visible { outline: 3px solid var(--dt-focus); outline-offset: 3px; border-radius: 2px; }
