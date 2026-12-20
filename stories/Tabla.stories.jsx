@@ -43,6 +43,20 @@ export const Columnas = {
   args: { resizableColumns: true, allowColumnCustomization: true }
 };
 
+export const Ancha = {
+  name: 'Ancha y sólo de lectura',
+  parameters: { docs: { description: { story:
+    'Si no cabe, se desplaza hacia los lados. Como no tiene botones ni campos, la zona recibe el foco para moverla con las flechas.' } } },
+  args: {
+    caption: 'Ventas por mes',
+    columns: [{ field: 'name', headerName: 'Nombre' }, ...['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio',
+      'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'].map((month) => ({ field: month, headerName: month }))],
+    rows: people.slice(0, 3).map((person, row) => ({ id: person.id, name: person.name,
+      ...Object.fromEntries(['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre',
+        'Octubre', 'Noviembre', 'Diciembre'].map((month, index) => [month, 1200 + row * 310 + index * 45])) }))
+  }
+};
+
 export const Virtualizada = {
   name: 'Virtualizada (5 000 filas)',
   args: {
