@@ -267,3 +267,69 @@ test('dark mode follows the system, a .dark or .light class, and the shadcn them
   expect(button).toBe('0px');
 });
 
+
+test('the theme example changes colors and scheme without touching other tables', async ({ page }) => {
+  await page.goto('./');
+  const themed = page.locator('.theme-demo .dt-container');
+  const look = (locator) => locator.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return `${style.backgroundColor} ${style.getPropertyValue('--dt-accent')} ${style.colorScheme}`;
+  });
+  const other = page.locator('main > section').nth(3).locator('.dt-container').first();
+  const before = await look(other);
+  const seen = new Set();
+  for (const theme of ['Por defecto', 'shadcn/ui', 'Tailwind']) {
+    await page.getByRole('group', { name: 'Tema', exact: true }).getByRole('button', { name: theme }).click();
+    for (const scheme of ['Claro', 'Oscuro']) {
+      await page.getByRole('group', { name: 'Modo', exact: true }).getByRole('button', { name: scheme }).click();
+      seen.add(await look(themed));
+      const { violations } = await new AxeBuilder({ page }).include('.theme-demo').analyze();
+      expect(violations.map((item) => `${theme} ${scheme} ${item.id}`)).toEqual([]);
+    }
+  }
+  expect(seen.size).toBe(6);
+  expect(await look(other)).toBe(before);
+});
+
+test('the thumbnails example asks Cloudinary for the size on screen', async ({ page }) => {
+  const widths = new Set();
+  await page.route('https://res.cloudinary.com/**', (route) => {
+    widths.add(Number(/w_(\d+)/.exec(route.request().url())[1]));
+    return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>' });
+  });
+  await page.goto('./');
+  const section = page.locator('main > section').nth(8);
+  await section.scrollIntoViewIfNeeded();
+  await expect.poll(() => [...widths]).toContain(64);
+  await section.getByRole('combobox').selectOption('large');
+  await expect.poll(() => [...widths]).toContain(96);
+  await expect(section.getByText('Copia de 96 px')).toBeVisible();
+});
+
+test('the SWR example shows a visited page from the cache', async ({ page }) => {
+  await page.goto('./');
+  const section = page.locator('main > section').nth(9);
+  await expect(section.getByRole('cell', { name: 'Ana', exact: true })).toBeVisible();
+  await section.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(section.getByRole('cell', { name: 'Lucía', exact: true })).toBeVisible();
+  await section.getByRole('searchbox', { name: 'Buscar en la tabla' }).fill('Marta');
+  await expect(section.getByRole('cell', { name: 'Marta', exact: true })).toBeVisible();
+  await expect(section.getByRole('cell', { name: 'Luis', exact: true })).toHaveCount(0);
+});
+
+test('the router example keeps the view in its address, with links and Back', async ({ page }) => {
+  await page.goto('./');
+  const section = page.locator('main > section').nth(10);
+  const address = section.locator('.example-url');
+  await expect(address).toHaveText('tu-app.com/equipo');
+  await section.getByRole('link', { name: 'Sólo Diseño, A–Z' }).click();
+  await expect(address).toContainText('?view=');
+  await expect(section.getByRole('cell', { name: 'Luis', exact: true })).toHaveCount(0);
+  await expect(section.getByRole('columnheader', { name: 'Nombre' })).toHaveAttribute('aria-sort', 'ascending');
+  await section.getByRole('button', { name: 'Atrás' }).click();
+  await expect(section.getByRole('cell', { name: 'Luis', exact: true })).toBeVisible();
+  await expect(address).toHaveText('tu-app.com/equipo');
+  await section.getByRole('searchbox', { name: 'Buscar en la tabla' }).fill('Ana');
+  await expect(address).toContainText('?view=');
+  expect(new URL(page.url()).search).toBe('');
+});

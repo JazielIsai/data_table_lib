@@ -8,6 +8,10 @@ import PhotoExample from '../examples/PhotoExample.jsx';
 import ProductExample from '../examples/ProductExample.jsx';
 import ViewsExample from '../examples/ViewsExample.jsx';
 import ControlsExample from '../examples/ControlsExample.jsx';
+import ThemesExample from '../examples/ThemesExample.jsx';
+import ThumbnailsExample from '../examples/ThumbnailsExample.jsx';
+import SwrExample from '../examples/SwrExample.jsx';
+import RouterExample from '../examples/RouterExample.jsx';
 import basicSource from '../examples/BasicExample.jsx?raw';
 import editableSource from '../examples/EditableExample.jsx?raw';
 import remoteSource from '../examples/RemoteExample.jsx?raw';
@@ -15,6 +19,10 @@ import photoSource from '../examples/PhotoExample.jsx?raw';
 import productSource from '../examples/ProductExample.jsx?raw';
 import viewsSource from '../examples/ViewsExample.jsx?raw';
 import controlsSource from '../examples/ControlsExample.jsx?raw';
+import themesSource from '../examples/ThemesExample.jsx?raw';
+import thumbnailsSource from '../examples/ThumbnailsExample.jsx?raw';
+import swrSource from '../examples/SwrExample.jsx?raw';
+import routerSource from '../examples/RouterExample.jsx?raw';
 import anaPhoto from '../examples/assets/ana.jpg';
 import luisPhoto from '../examples/assets/luis.jpg';
 import martaPhoto from '../examples/assets/marta.jpg';
@@ -75,7 +83,19 @@ const demos = [
     Component: BasicExample, code: basicSource, file: 'BasicExample.jsx' },
   { id: 'edit', label: 'Edición', title: 'Edita con confianza',
     description: 'Valida cada fila antes de guardar, importa un CSV o Excel y arrastra una foto a su celda.',
-    Component: EditableExample, code: editableSource, file: 'EditableExample.jsx' }
+    Component: EditableExample, code: editableSource, file: 'EditableExample.jsx' },
+  { id: 'themes', label: 'Temas', title: 'La tabla con tu diseño',
+    description: 'Pasa del tema normal a shadcn/ui o Tailwind, en claro y oscuro.',
+    Component: ThemesExample, code: themesSource, file: 'ThemesExample.jsx' },
+  { id: 'thumbnails', label: 'Miniaturas', title: 'Fotos que pesan menos',
+    description: 'Cada foto llega del tamaño en que se ve, desde Cloudinary, Imgix, Next o tu CDN.',
+    Component: ThumbnailsExample, code: thumbnailsSource, file: 'ThumbnailsExample.jsx' },
+  { id: 'swr', label: 'SWR', title: 'Páginas en caché con SWR',
+    description: 'La tabla comparte la caché de SWR que ya usa tu aplicación.',
+    Component: SwrExample, code: swrSource, file: 'SwrExample.jsx' },
+  { id: 'router', label: 'Router', title: 'La vista vive en la URL',
+    description: 'Búsqueda, filtros y orden en la dirección, con React Router, Next u otro router.',
+    Component: RouterExample, code: routerSource, file: 'RouterExample.jsx' }
 ];
 
 function CopyButton({ value }) {
@@ -188,7 +208,7 @@ function App() {
       <section className="demo-section" id="demo" aria-labelledby="demo-title">
         <div className="section-heading">
           <p className="eyebrow">Pruébala aquí</p>
-          <h2 id="demo-title">Siete ejemplos reales para explorar.</h2>
+          <h2 id="demo-title">Once ejemplos reales para explorar.</h2>
           <p>Los ejemplos importan las mismas entradas públicas que usarías en otro proyecto.</p>
         </div>
         <div className="demo-switcher" role="group" aria-label="Tipo de ejemplo">
@@ -205,7 +225,7 @@ function App() {
           <div className="code-panel">
             <div className="code-panel-heading"><span>Código real · {active.file}</span><CopyButton value={active.code} /></div>
             <pre tabIndex={0} role="region" aria-label={`Código de ${active.file}`}><code>{active.code}</code></pre>
-            <p className="code-source-note">Si el archivo importa <code>./assets</code> o <code>./data.js</code>, copia también esos recursos del repositorio.</p>
+            <p className="code-source-note">Si el archivo importa algo que empieza por <code>./</code>, copia también esos recursos del repositorio.</p>
             <a href={`${repository}/blob/main/examples/${active.file}`} target="_blank" rel="noreferrer">Ver archivo y recursos en GitHub</a>
           </div>
         </div>

@@ -87,9 +87,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid #2864df; outline-offs
 .demo-panel-heading h3 { margin: 0 0 5px; font-size: 1.15rem; }
 .demo-panel-heading p { margin: 0; color: #647389; font-size: .89rem; }
 .demo-panel-heading > span { padding: 4px 8px; border-radius: 99px; background: #e9f8ef; color: #177442; font-size: .72rem; font-weight: 700; white-space: nowrap; }
-.demo-live > p { margin: 12px 0 0; color: #647389; font-size: .86rem; }
-.example-toggle-group { --dt-surface: #fff; --dt-text: #1d1d1f; --dt-accent: #0066cc; --dt-separator: #dce3ed; --dt-surface-hover: #f5f7fb; margin: 12px 0; }
+.demo-live > p { margin: 12px 0; color: #647389; font-size: .86rem; }
+.example-toggle-group { --dt-radius-control: 8px; --dt-surface: #fff; --dt-text: #1d1d1f; --dt-accent: #0066cc; --dt-separator: #dce3ed; --dt-surface-hover: #f5f7fb; margin: 12px 0; }
 .example-toggle-group .dt-button[aria-pressed="true"] { color: color-mix(in srgb, var(--dt-accent) 80%, var(--dt-text)); border-color: var(--dt-accent); background: color-mix(in srgb, var(--dt-accent) 9%, var(--dt-surface)); }
+.theme-demo { padding: 16px; border-radius: 12px; background: #f4f4f5; }
+.theme-demo.dark { background: #09090b; }
+.demo-live p code { overflow-wrap: anywhere; }
+p.example-url { margin: 12px 0; overflow-wrap: anywhere; padding: 9px 12px; border: 1px solid #dce3ed; border-radius: 8px; font: .8rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+nav.example-toggle-group a.dt-button { text-decoration: none; }
 .demo-live .dt-container { box-shadow: none; }
 .code-panel { display: flex; flex-direction: column; overflow: hidden; background: #142139; color: #eaf2ff; border-color: #142139; }
 .code-panel-heading, .terminal-heading { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #ffffff22; color: #a9bad2; font-size: .8rem; font-weight: 700; letter-spacing: .03em; }
@@ -220,6 +225,7 @@ footer .footer-repository { margin-left: auto; }
   .docs-content :not(pre) > code, .docs-content th, .docs-content blockquote { background: #253852; }
   .docs-content th, .docs-content td { border-color: #3d506c; }
   .example-toggle-group { --dt-surface: #1c1c1e; --dt-text: #f5f5f7; --dt-accent: #0a84ff; --dt-separator: #3a3a3c; --dt-surface-hover: #2c2c2e; }
+  p.example-url { border-color: #3d506c; }
   footer span:first-child { color: #edf2fb; }
 }
 @media (prefers-reduced-motion: reduce) { :root { scroll-behavior: auto; } }
