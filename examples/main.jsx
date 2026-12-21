@@ -7,6 +7,10 @@ import PhotoExample from './PhotoExample.jsx';
 import ProductExample from './ProductExample.jsx';
 import ViewsExample from './ViewsExample.jsx';
 import ControlsExample from './ControlsExample.jsx';
+import ThemesExample from './ThemesExample.jsx';
+import ThumbnailsExample from './ThumbnailsExample.jsx';
+import SwrExample from './SwrExample.jsx';
+import RouterExample from './RouterExample.jsx';
 import '@isai_dev/data_table_lib/style.css';
 import './styles.css';
 
@@ -23,6 +27,10 @@ createRoot(document.getElementById('root')).render(
       <section><h2>5. Edición con validación</h2><EditableExample /></section>
       <section><h2>6. Vistas guardadas y compartibles</h2><ViewsExample /></section>
       <section><h2>7. Casillas, opciones y otros inputs</h2><ControlsExample /></section>
+      <section><h2>8. Temas de shadcn/ui y Tailwind</h2><ThemesExample /></section>
+      <section><h2>9. Miniaturas con Cloudinary</h2><ThumbnailsExample /></section>
+      <section><h2>10. Datos remotos con SWR</h2><SwrExample /></section>
+      <section><h2>11. Vista en la URL con React Router</h2><RouterExample /></section>
     </main>
   </StrictMode>
 );

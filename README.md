@@ -61,7 +61,7 @@ También puedes instalar el archivo generado con `npm install /ruta/al/archivo.t
 
 ## Ejemplos ejecutables
 
-`npm run examples` compila la librería y sirve [siete ejemplos independientes](https://github.com/JazielIsai/data_table_lib/tree/main/examples) en `http://localhost:5173/examples/`: catálogo de productos, directorio con fotos, panel de datos remotos, tabla local, edición con validación, vistas guardadas y controles de formulario. Cada ejemplo importa las entradas públicas del paquete, igual que una aplicación consumidora. La página muestra el código fuente de esos mismos archivos junto a cada demo, para que el ejemplo visual y el código copiable coincidan.
+`npm run examples` compila la librería y sirve [once ejemplos independientes](https://github.com/JazielIsai/data_table_lib/tree/main/examples) en `http://localhost:5173/examples/`: catálogo de productos, directorio con fotos, panel de datos remotos, tabla local, edición con validación, vistas guardadas, controles de formulario, temas, miniaturas, SWR y vista en la URL con un router. Cada ejemplo importa las entradas públicas del paquete, igual que una aplicación consumidora. La página muestra el código fuente de esos mismos archivos junto a cada demo, para que el ejemplo visual y el código copiable coincidan.
 
 ## Storybook
 
