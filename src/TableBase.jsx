@@ -18,6 +18,7 @@ import { joinClasses } from './classNames.js';
 import { useCsvExport } from './useCsvExport.js';
 import { useVirtualRows } from './useVirtualRows.js';
 import { columnTotals, hasTotals } from './totals.js';
+import { useExpandedRows } from './useExpandedRows.js';
 import { useRemoteRows } from './useRemoteRows.js';
 import { TableToolbar } from './TableToolbar.jsx';
 import { TableGrid } from './TableGrid.jsx';
@@ -38,6 +39,7 @@ export function DataTable({
   manualSorting: manualSortingProp = false, manualFiltering: manualFilteringProp = false,
   manualPagination: manualPaginationProp = false, rowCount: rowCountProp, loadRows, refreshKey,
   totals: serverTotals, totalLabel,
+  renderDetail, canExpand, expandedRowIds, defaultExpandedRowIds, onExpandedChange,
   selectable = false, selectedRowIds: controlledSelected, onSelectionChange,
   defaultImageView = 'thumbnail', imageView: controlledImageView,
   onImageViewChange, allowImageViewChange = false,
@@ -152,6 +154,7 @@ export function DataTable({
   } = useColumnLayout({ columns, columnDefaults, columnPreferencesKey, seed, fromView, imageView,
     controlledColumnOrder, onColumnOrderChange, controlledColumnVisibility, onColumnVisibilityChange,
     controlledColumnWidths, onColumnWidthsChange, resizableColumns, pinActions, selectable,
+    detailToggle: typeof renderDetail === 'function',
     hasActions, emitView });
   const hasImageColumns = columns.some((column) => column.type === 'image' && !column.hidden);
   const galleryImageColumn = columns.find((column) => column.type === 'image'
@@ -174,7 +177,10 @@ export function DataTable({
   const showExport = Boolean(csvExport);
   const showViewMenu = Boolean(viewsKey) || linksEnabled;
   visibleFieldsRef.current = new Set(visibleColumns.map((column) => String(column.field)));
-  const colSpan = visibleColumns.length + (selectable ? 1 : 0) + (hasActions ? 1 : 0);
+  const hasDetail = typeof renderDetail === 'function';
+  const expanded = useExpandedRows({ controlled: expandedRowIds, defaultIds: defaultExpandedRowIds,
+    onChange: onExpandedChange });
+  const colSpan = visibleColumns.length + (selectable ? 1 : 0) + (hasDetail ? 1 : 0) + (hasActions ? 1 : 0);
 
   const processedRows = useMemo(() => {
     const searchColumns = columns.map((column) => ({ ...column,
@@ -434,6 +440,8 @@ export function DataTable({
         fileVersions, updateEdit, setValue, photoUploads, saveRow, clearDraft, onSave, onCancel,
         saveLabel, cancelLabel, actionItems, legacyEditActions,
         refreshing, scrollToRow, footer, activeLocale,
+        detail: hasDetail ? { render: renderDetail, canExpand, expandedSet: expanded.expandedSet,
+          toggle: expanded.toggle } : null,
         cellNavigation: cellNavigation ?? editable
       }} />}
       {showPagination && <TablePagination className={classNames.pagination} {...{ words, total, pageIndex, pageSize, maxPage, loading,

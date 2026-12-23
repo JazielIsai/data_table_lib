@@ -41,6 +41,7 @@ export interface TableClassNames<Row extends TableRow = TableRow> {
   cell?: string | ((row: Row, column: TableColumn<Row>) => string | undefined);
   pagination?: string;
   footer?: string;
+  detailRow?: string;
 }
 export interface TableOption { value: string | number; label: ReactNode }
 export interface TableColumn<Row extends TableRow = TableRow> {
@@ -213,6 +214,9 @@ export interface TableLabels {
   uploadTooLarge?: (size: string) => string;
   printSummary?: (count: number, date: string) => string;
   totalLabel?: (count: number) => string;
+  detailColumn?: string;
+  expandRow?: (id: string | number) => string;
+  collapseRow?: (id: string | number) => string;
   importRows?: string;
   importTitle?: string;
   importColumns?: string;
@@ -363,6 +367,17 @@ interface BaseProps<Row extends TableRow> {
   totals?: Record<string, unknown>;
   /** First cell of the footer. Defaults to «Total · N filas» in the table's language. */
   totalLabel?: ReactNode | ((count: number) => ReactNode);
+  /**
+   * A detail below each row, opened with an arrow at its start. Mounted only while open,
+   * so it can load its own data. Not shown in the gallery, print or exports.
+   */
+  renderDetail?: (row: Row, rowIndex: number) => ReactNode;
+  /** Rows without a detail get no arrow. Defaults to every row. */
+  canExpand?: (row: Row) => boolean;
+  /** Open rows, controlled. Ids of rows that are not loaded stay open for when they return. */
+  expandedRowIds?: Array<string | number>;
+  defaultExpandedRowIds?: Array<string | number>;
+  onExpandedChange?: (ids: Array<string | number>) => void;
   /**
    * Loads each page from your API. The table handles pagination, debounced search,
    * cancellation (via `signal`), loading and retry; `rows`, `rowCount` and `manual*` are not needed.

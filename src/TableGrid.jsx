@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { joinClasses, slotClass } from './classNames.js';
 import { ActionIcon } from './ActionIcon.jsx';
 import { ActionButton, SelectionHeader, cellContent } from './cells.jsx';
@@ -15,8 +16,12 @@ export function TableGrid({
   loadingMessage, emptyMessage, getRowId, imageView, openImage, errorPrefix,
   editable, saveMode, drafts, saving, validation, saveErrors, fileVersions, updateEdit, setValue, photoUploads,
   saveRow, clearDraft, onSave, onCancel, saveLabel, cancelLabel, actionItems, legacyEditActions,
-  refreshing = false, cellNavigation = false, scrollToRow, footer, activeLocale, classNames = {}
+  refreshing = false, cellNavigation = false, scrollToRow, footer, activeLocale, detail, classNames = {}
 }) {
+  // The arrow column sits after the selection; pinned with it when columns are pinned.
+  const toggleCell = (content, Tag = 'td', props = {}) => detail && <Tag {...props}
+    className={joinClasses('dt-expand-cell', fixedLayout && 'dt-pinned-left', props.className)}
+    style={fixedLayout ? { left: selectable ? 42 : 0 } : undefined}>{content}</Tag>;
   const hintId = cellNavigation ? `${errorPrefix}-cell-keys` : undefined;
   const scrollStop = useScrollStop(scrollRef);
   const captionId = scrollStop && caption ? `${errorPrefix}-caption` : undefined;
@@ -29,13 +34,14 @@ export function TableGrid({
         {words.cellNavigationHint(saveMode)}</span>}
       <table className={joinClasses('dt-table', fixedLayout && 'dt-table-resizable', virtualEnabled && 'dt-table-virtual', classNames.table)}
         style={fixedLayout ? { width: visibleColumns.reduce((sum, column) =>
-          sum + (widthFor(column) ?? 160), (selectable ? 42 : 0) + (hasActions ? 160 : 0)),
+          sum + (widthFor(column) ?? 160), (selectable ? 42 : 0) + (detail ? 40 : 0) + (hasActions ? 160 : 0)),
           minWidth: 0 } : undefined}
         aria-busy={loading || refreshing} aria-rowcount={virtualEnabled ? pageRows.length + 1 + (footer ? 1 : 0) : undefined}
         aria-describedby={hintId}>
         {caption && <caption id={captionId}>{caption}</caption>}
         {fixedLayout && <colgroup>
           {selectable && <col style={{ width: 42 }} />}
+          {detail && <col style={{ width: 40 }} />}
           {visibleColumns.map((column) => <col key={column.field}
             style={{ width: widthFor(column) ?? 160 }} />)}
           {hasActions && <col style={{ width: 160 }} />}
@@ -48,6 +54,7 @@ export function TableGrid({
                 mixed={selectedPageCount > 0 && selectedPageCount < pageIds.length}
                 onChange={togglePage} label={words.selectPage} />
             </th>}
+            {toggleCell(<span className="dt-visually-hidden">{words.detailColumn}</span>, 'th', { scope: 'col' })}
             {visibleColumns.map((column) => {
               const canSort = (sortable || column.sortable) && column.sortable !== false;
               const direction = sort?.field === column.field ? sort.direction : null;
@@ -85,6 +92,7 @@ export function TableGrid({
           {visibleColumns.some((column) => column.filterable) && <tr className="dt-filter-row">
             {selectable && <th role="presentation" className={fixedLayout ? 'dt-pinned-left' : undefined}
               style={fixedLayout ? { left: 0 } : undefined} />}
+            {toggleCell(null, 'th', { role: 'presentation' })}
             {visibleColumns.map((column) => <th role="presentation" key={column.field}
               className={pinClass(column)} style={pinStyle(column)}>
               {column.filterable && <input className="dt-control" type="search"
@@ -110,7 +118,10 @@ export function TableGrid({
               const key = String(id);
               const row = saveMode ? drafts[key] ?? originalRow : originalRow;
               const disabled = Boolean(saving[key]);
-              return <tr key={id} data-index={item?.index} className={slotClass(classNames.row, originalRow, rowIndex) || undefined}
+              const open = Boolean(detail) && detail.expandedSet.has(key)
+                && (!detail.canExpand || detail.canExpand(originalRow));
+              const detailId = `${errorPrefix}-detail-${key}`;
+              return <Fragment key={id}><tr data-index={item?.index} className={slotClass(classNames.row, originalRow, rowIndex) || undefined}
                 ref={item ? measureElement : undefined}
                 aria-rowindex={item ? rowIndex + 2 : undefined}
                 aria-selected={selectable ? selectedSet.has(key) : undefined}>
@@ -123,6 +134,13 @@ export function TableGrid({
                       ? selected.filter((item) => String(item) !== key)
                       : [...selected, id])} />
                 </td>}
+                {toggleCell((!detail?.canExpand || detail.canExpand(originalRow)) &&
+                  <button type="button" className="dt-expand" aria-expanded={open}
+                    aria-controls={open ? detailId : undefined}
+                    aria-label={open ? words.collapseRow(id) : words.expandRow(id)}
+                    onClick={() => detail.toggle(id)}>
+                    <span aria-hidden="true">›</span>
+                  </button>)}
                 {visibleColumns.map((column, columnIndex) => {
                   const fieldError = validation[key]?.[column.field];
                   const errorId = `${errorPrefix}-${key}-${column.field}`;
@@ -176,12 +194,17 @@ export function TableGrid({
                   </div>
                   {saveErrors[key] && <span className="dt-field-error" role="alert">{saveErrors[key]}</span>}
                 </td>}
-              </tr>;
+              </tr>
+              {open && <tr className={joinClasses('dt-detail-row', slotClass(classNames.detailRow, originalRow, rowIndex))}>
+                <td id={detailId} colSpan={Math.max(colSpan, 1)}>
+                  <div className="dt-detail">{detail.render(originalRow, rowIndex)}</div>
+                </td>
+              </tr>}</Fragment>;
             })}
           {virtualEnabled && bottomSpacer > 0 && <tr aria-hidden="true" className="dt-virtual-spacer">
             <td colSpan={Math.max(colSpan, 1)} style={{ height: bottomSpacer }} /></tr>}
         </tbody>
-        {footer && <TotalsFooter {...{ footer, visibleColumns, selectable, hasActions, fixedLayout,
+        {footer && <TotalsFooter {...{ footer, visibleColumns, selectable, detail, hasActions, fixedLayout,
           pinClass, pinStyle, pinActions, activeLocale, className: classNames.footer }} />}
       </table>
     </div>
@@ -189,7 +212,7 @@ export function TableGrid({
 }
 
 /** One row of totals, sticky at the bottom; columns line up with the body, pinned ones included. */
-function TotalsFooter({ footer, visibleColumns, selectable, hasActions, fixedLayout, pinClass, pinStyle,
+function TotalsFooter({ footer, visibleColumns, selectable, detail, hasActions, fixedLayout, pinClass, pinStyle,
   pinActions, activeLocale, className }) {
   const { values, label } = footer;
   const isTotal = (column) => Boolean(column.total) || Object.hasOwn(values, column.field);
@@ -199,6 +222,8 @@ function TotalsFooter({ footer, visibleColumns, selectable, hasActions, fixedLay
     <tr>
       {selectable && <td className={fixedLayout ? 'dt-pinned-left' : undefined}
         style={fixedLayout ? { left: 0 } : undefined} />}
+      {detail && <td className={fixedLayout ? 'dt-pinned-left' : undefined}
+        style={fixedLayout ? { left: selectable ? 42 : 0 } : undefined} />}
       {visibleColumns.map((column, index) => <td key={column.field}
         className={joinClasses(isTotal(column) && 'dt-total', pinClass(column))} style={pinStyle(column)}>
         {isTotal(column) ? formatTotal(values[column.field], column, activeLocale)

@@ -40,6 +40,8 @@ export const fr = {
     uploadWrongType: 'Ce fichier n’est pas une image acceptée.',
     uploadTooLarge: (size) => `La photo dépasse ${size}.`,
     totalLabel: (count) => `Total · ${rows(count)}`,
+    detailColumn: 'Détail', expandRow: (id) => `Afficher le détail de la ligne ${id}`,
+    collapseRow: (id) => `Masquer le détail de la ligne ${id}`,
     printSummary: (count, date) => `${rows(count)} · ${date}`, exportingCsv: 'Exportation…',
     importRows: 'Importer', importTitle: 'Importer des lignes', importColumns: 'Colonnes du fichier',
     importSkip: 'Ne pas importer', importColumn: (number) => `Colonne ${number}`, importLine: 'Ligne',

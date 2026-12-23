@@ -36,6 +36,8 @@ export const pt = {
     uploadPreview: (label) => `Prévia de ${label}`, uploadFailed: 'Não foi possível enviar a foto.',
     uploadWrongType: 'Esse arquivo não é uma imagem aceita.', uploadTooLarge: (size) => `A foto é maior que ${size}.`,
     totalLabel: (count) => `Total · ${rows(count)}`,
+    detailColumn: 'Detalhes', expandRow: (id) => `Mostrar detalhes da linha ${id}`,
+    collapseRow: (id) => `Ocultar detalhes da linha ${id}`,
     printSummary: (count, date) => `${rows(count)} · ${date}`, exportingCsv: 'Exportando…',
     importRows: 'Importar', importTitle: 'Importar linhas', importColumns: 'Colunas do arquivo',
     importSkip: 'Não importar', importColumn: (number) => `Coluna ${number}`, importLine: 'Linha',
