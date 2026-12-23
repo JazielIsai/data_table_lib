@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { filterKind, isEmptyFilter, matchesFilter, cellDay } from '../src/filterValues.js';
+import { filterRows } from '../src/rowModel.js';
+
+const amount = { field: 'amount', filter: 'range' };
+const date = { field: 'date', filter: 'dateRange' };
+const status = { field: 'status', filter: 'options' };
+
+test('filterKind reads filter and filterable', () => {
+  assert.equal(filterKind({ field: 'a' }), null);
+  assert.equal(filterKind({ field: 'a', filterable: true }), 'text');
+  assert.equal(filterKind(amount), 'range');
+  assert.equal(filterKind({ field: 'a', filter: 'nope' }), 'text');
+});
+
+test('empty filters', () => {
+  for (const value of [undefined, null, '', [], {}, { min: '', max: null }]) assert.ok(isEmptyFilter(value));
+  for (const value of ['a', [1], { min: 0 }, { max: '2026-01-01' }]) assert.ok(!isEmptyFilter(value));
+});
+
+test('number range is inclusive, one-sided and rejects non numbers', () => {
+  assert.ok(matchesFilter(100, { min: 100, max: 500 }, amount));
+  assert.ok(matchesFilter('500', { min: 100, max: 500 }, amount));
+  assert.ok(!matchesFilter(501, { min: 100, max: 500 }, amount));
+  assert.ok(matchesFilter(9999, { min: 100 }, amount));
+  assert.ok(!matchesFilter(50, { min: 100 }, amount));
+  for (const value of [null, '', 'abc', NaN]) assert.ok(!matchesFilter(value, { max: 10 }, amount), String(value));
+});
+
+test('date range counts whole days from strings and dates', () => {
+  const december = { min: '2026-12-01', max: '2026-12-15' };
+  assert.ok(matchesFilter('2026-12-15T23:30:00', december, date));
+  assert.ok(matchesFilter(new Date(2026, 11, 1, 0, 5), december, date));
+  assert.ok(!matchesFilter('2026-12-16', december, date));
+  assert.ok(!matchesFilter('pronto', december, date));
+  assert.equal(cellDay(null), null);
+});
+
+test('options compare as text and match any value of an array cell', () => {
+  assert.ok(matchesFilter('5', [5], status));
+  assert.ok(matchesFilter(true, [true], status));
+  assert.ok(!matchesFilter(false, [true], status));
+  assert.ok(matchesFilter(['email', 'sms'], ['sms'], status));
+  assert.ok(!matchesFilter(null, ['Pagado'], status));
+});
+
+test('filterFn still decides and receives the new value', () => {
+  const seen = [];
+  const column = { ...amount, filterFn: (value, filter) => { seen.push(filter); return true; } };
+  assert.ok(matchesFilter('x', { min: 1 }, column, {}));
+  assert.deepEqual(seen, [{ min: 1 }]);
+});
+
+test('filterRows combines typed filters and ignores empty ones', () => {
+  const rows = [
+    { amount: 120, date: '2026-12-02', status: 'Pagado' },
+    { amount: 80, date: '2026-12-02', status: 'Pagado' },
+    { amount: 300, date: '2026-11-30', status: 'Pendiente' }
+  ];
+  const result = filterRows(rows, [amount, date, status], '',
+    { amount: { min: 100 }, date: { min: '2026-12-01' }, status: [] });
+  assert.deepEqual(result, [rows[0]]);
+});

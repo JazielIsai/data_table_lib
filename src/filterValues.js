@@ -1,0 +1,69 @@
+const KINDS = new Set(['range', 'dateRange', 'options']);
+const DAY = /^\d{4}-\d{2}-\d{2}/;
+const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+const hasBound = (bound) => bound !== undefined && bound !== null && bound !== '';
+
+/** The filter a column offers: 'text', 'range', 'dateRange', 'options', or null for none. */
+export function filterKind(column) {
+  if (!column || (!column.filterable && !column.filter)) return null;
+  return KINDS.has(column.filter) ? column.filter : 'text';
+}
+
+/** True when a filter value would not filter anything. */
+export function isEmptyFilter(value) {
+  if (value === undefined || value === null || value === '') return true;
+  if (Array.isArray(value)) return value.length === 0;
+  if (isPlainObject(value)) return !hasBound(value.min) && !hasBound(value.max);
+  return false;
+}
+
+/** A range whose bounds are numbers, as typed into a number range filter. */
+export function isNumericRange(value) {
+  return isPlainObject(value) && (typeof value.min === 'number' || typeof value.max === 'number');
+}
+
+const pad = (number) => String(number).padStart(2, '0');
+
+/** The day of a cell as 'YYYY-MM-DD': local date of a Date, or the start of an ISO text. */
+export function cellDay(value) {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null
+      : `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+  }
+  return typeof value === 'string' && DAY.test(value) ? value.slice(0, 10) : null;
+}
+
+const toNumber = (value) => {
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return NaN;
+  return Number(value);
+};
+
+function inRange(value, { min, max }) {
+  if (hasBound(min) && value < min) return false;
+  if (hasBound(max) && value > max) return false;
+  return true;
+}
+
+const display = (value) => value == null ? '' : String(value);
+
+/** Whether a cell passes a non-empty typed filter. Text filters are handled by filterRows. */
+export function matchesFilter(cellValue, filter, column, row) {
+  if (column?.filterFn) return column.filterFn(cellValue, filter, row);
+  const kind = filterKind(column);
+  if (kind === 'range' && isPlainObject(filter)) {
+    const number = toNumber(cellValue);
+    if (!Number.isFinite(number)) return false;
+    return inRange(number, { min: hasBound(filter.min) ? Number(filter.min) : undefined,
+      max: hasBound(filter.max) ? Number(filter.max) : undefined });
+  }
+  if (kind === 'dateRange' && isPlainObject(filter)) {
+    const day = cellDay(cellValue);
+    return day !== null && inRange(day, filter);
+  }
+  if (kind === 'options' && Array.isArray(filter)) {
+    const wanted = new Set(filter.map(display));
+    const values = Array.isArray(cellValue) ? cellValue : [cellValue];
+    return values.some((value) => value != null && wanted.has(display(value)));
+  }
+  return display(cellValue).toLocaleLowerCase().includes(display(filter).toLocaleLowerCase());
+}

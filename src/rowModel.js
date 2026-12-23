@@ -1,3 +1,6 @@
+import { filterKind, isEmptyFilter, matchesFilter } from './filterValues.js';
+
+
 const display = (value) => value == null ? '' : String(value);
 const cellText = (value, column, row) => column.type === 'image'
   ? display((typeof column.imageAlt === 'function'
@@ -12,10 +15,12 @@ export function filterRows(rows, columns, search, filters) {
     if (query && !searchable.some((column) =>
       cellText(row[column.field], column, row).toLocaleLowerCase().includes(query))) return false;
     return Object.entries(filters ?? {}).every(([field, filter]) => {
-      if (filter == null || filter === '') return true;
+      if (isEmptyFilter(filter)) return true;
       const column = columns.find((item) => item.field === field);
       if (!column) return true;
-      if (column.filterFn) return column.filterFn(row[field], filter, row);
+      if (column.filterFn || !['text', null].includes(filterKind(column))) {
+        return matchesFilter(row[field], filter, column, row);
+      }
       return cellText(row[field], column, row).toLocaleLowerCase().includes(
         display(filter).toLocaleLowerCase()
       );
