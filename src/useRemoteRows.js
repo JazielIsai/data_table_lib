@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { typingKey } from './filterValues.js';
 
 const SEARCH_DELAY = 300;
 
@@ -17,7 +18,7 @@ export function useRemoteRows({ loadRows, refreshKey, search, filters, sort, pag
   const [attempt, setAttempt] = useState(0);
   const latestLoadRows = useRef(loadRows);
   latestLoadRows.current = loadRows;
-  const fetchedSearch = useRef(search);
+  const fetchedTyping = useRef(typingKey(search, filters));
   const request = useRef(0);
   const query = { search: search ?? '', filters: filters ?? {}, sort: sort ?? null, pageIndex, pageSize };
   const queryKey = JSON.stringify(query);
@@ -26,10 +27,11 @@ export function useRemoteRows({ loadRows, refreshKey, search, filters, sort, pag
     if (!enabled) return undefined;
     const controller = new AbortController();
     const id = ++request.current;
-    // Only typing waits; paging, sorting, filtering and retries ask right away.
-    const delay = fetchedSearch.current === query.search ? 0 : SEARCH_DELAY;
+    // Only typing (search, number ranges) waits; paging, sorting, other filters and retries ask right away.
+    const typing = typingKey(query.search, query.filters);
+    const delay = fetchedTyping.current === typing ? 0 : SEARCH_DELAY;
     const timer = setTimeout(() => {
-      fetchedSearch.current = query.search;
+      fetchedTyping.current = typing;
       setStatus({ loading: true, error: null });
       Promise.resolve()
         .then(() => latestLoadRows.current(query, { signal: controller.signal }))

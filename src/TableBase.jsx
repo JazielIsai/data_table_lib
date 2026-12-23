@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { filterRows, paginateRows, sortRows } from './rowModel.js';
+import { filterKind, filterOptions, isEmptyFilter } from './filterValues.js';
 import { imageDetails } from './ImageCell.jsx';
 import { ActionButton } from './cells.jsx';
 import { ImagePreview } from './ImagePreview.jsx';
@@ -172,7 +173,7 @@ export function DataTable({
   const gallerySortColumns = columns.filter((column) => !column.hidden
     && column.type !== 'image' && (sortable || column.sortable) && column.sortable !== false);
   const galleryFilterColumns = columns.filter((column) => !column.hidden
-    && column.type !== 'image' && column.filterable);
+    && column.type !== 'image' && filterKind(column) !== null);
   const showSearch = searchable || controlledSearch !== undefined;
   const showImageViewControl = allowImageViewChange && hasImageColumns;
   const showColumnControl = allowColumnCustomization && customizableColumns.length > 0;
@@ -289,7 +290,28 @@ export function DataTable({
     resetPage();
     emitView({ filters: next });
   };
-  const changeFilter = (field, value) => changeFilters({ ...filters, [field]: value });
+  const changeFilter = (field, value) => {
+    const column = columns.find((item) => item.field === field);
+    if (filterKind(column) !== 'text' && isEmptyFilter(value)) {
+      const { [field]: _removed, ...rest } = filters ?? {};
+      changeFilters(rest);
+    } else changeFilters({ ...filters, [field]: value });
+  };
+  // Choices of 'options' filters come from every row received, not only the filtered ones.
+  // A server sends only matching rows, so there the list also keeps what it saw and what is chosen.
+  const seenOptionValues = useRef(new Map());
+  const manualFilters = manualFiltering ? filters : null;
+  const optionsByField = useMemo(() => Object.fromEntries(columns
+    .filter((column) => filterKind(column) === 'options')
+    .map((column) => {
+      const chosen = Array.isArray(manualFilters?.[column.field]) ? manualFilters[column.field] : [];
+      const extra = manualFilters ? [...(seenOptionValues.current.get(column.field) ?? []), ...chosen] : [];
+      const options = filterOptions(column, rows, { yes: words.yes, no: words.no }, activeLocale, extra);
+      if (manualFilters) seenOptionValues.current.set(column.field, options.map((option) => option.value));
+      return [column.field, options];
+    })),
+  [columns, rows, words.yes, words.no, activeLocale, manualFilters]);
+  const filterReadOnly = controlledFilters !== undefined && !onFiltersChange;
   const changeSelection = (ids) => {
     if (controlledSelected === undefined) setLocalSelected(ids);
     onSelectionChange?.(ids, rows.filter((row, index) =>
@@ -420,7 +442,7 @@ export function DataTable({
         sortColumns={gallerySortColumns} filterColumns={galleryFilterColumns}
         sort={sort} filters={filters}
         sortReadOnly={controlledSort !== undefined && !onSortChange}
-        filterReadOnly={controlledFilters !== undefined && !onFiltersChange}
+        filterReadOnly={filterReadOnly} filterOptions={optionsByField}
         onSortField={(field) => applySort(field ? { field, direction: 'asc' } : null)}
         onSortDirection={() => {
           if (sort) applySort({ field: sort.field,
@@ -441,6 +463,7 @@ export function DataTable({
         selectedPageCount, togglePage, selected, selectedSet, changeSelection, words,
         sortable, sort, changeSort, resizableColumns, startResize, changeColumnWidth,
         pinClass, pinStyle, pinActions, actionsHeader, filters, changeFilter,
+        filterOptions: optionsByField, filterReadOnly,
         loadingMessage, emptyMessage, getRowId, imageView, openImage, errorPrefix,
         editable, saveMode, drafts, saving, validation, saveErrors,
         fileVersions, updateEdit, setValue, photoUploads, saveRow, clearDraft, onSave, onCancel,

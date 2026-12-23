@@ -1,10 +1,10 @@
-import type { TableRow, TableRowsQuery, TableRowsResult, TableSort, TablePagination } from './index';
+import type { Filters, TableRow, TableRowsQuery, TableRowsResult, TableSort, TablePagination } from './index';
 
 export interface TableRowsHookOptions {
   /** Rows per page at the start. Defaults to 10. */
   pageSize?: number;
   search?: string;
-  filters?: Record<string, string>;
+  filters?: Filters;
   sort?: TableSort | null;
 }
 export type TableRowsFetcher<Row extends TableRow> =
@@ -21,8 +21,8 @@ export interface TableRowsHookResult<Row extends TableRow> {
   onRetry?: () => void;
   search: string;
   onSearchChange: (search: string) => void;
-  filters: Record<string, string>;
-  onFiltersChange: (filters: Record<string, string>) => void;
+  filters: Filters;
+  onFiltersChange(filters: Filters): void;
   sort: TableSort | null;
   onSortChange: (sort: TableSort | null) => void;
   pagination: TablePagination;

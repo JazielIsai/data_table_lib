@@ -1,10 +1,12 @@
+import { FilterControl } from './FilterControl.jsx';
+import { filterKind } from './filterValues.js';
 import { ImageCell } from './ImageCell.jsx';
 import { useVirtualGallery } from './useVirtualGallery.js';
 
 export function GalleryView({ caption, rows, imageColumn, titleField, descriptionField,
   getRowId, selectedSet, selectable, onSelect, actions, renderAction, onImageOpen,
   sortColumns, filterColumns, sort, filters, onSortField, onSortDirection, onFilter,
-  sortReadOnly, filterReadOnly,
+  sortReadOnly, filterReadOnly, filterOptions = {},
   onTogglePage, selectedPageCount, gallery, loading, loadingMessage, emptyMessage, labels,
   scrollResetKey, refreshing = false }) {
   const title = typeof caption === 'string' ? caption : labels.gallery;
@@ -31,7 +33,16 @@ export function GalleryView({ caption, rows, imageColumn, titleField, descriptio
           aria-label={sort?.direction === 'desc' ? labels.galleryAscending : labels.galleryDescending}
           onClick={onSortDirection}>{sort?.direction === 'desc' ? '↓' : '↑'}</button>
       </div>}
-      {filterColumns.map((column) => <label className="dt-gallery-filter" key={column.field}>
+      {filterColumns.map((column) => filterKind(column) !== 'text'
+        ? <div className="dt-gallery-filter" role="group" key={column.field}
+          aria-label={column.headerName ?? column.field}>
+          <span aria-hidden="true">{labels.filter(column.headerName ?? column.field)}</span>
+          <FilterControl kind={filterKind(column)} header={column.headerName ?? column.field}
+            value={filters[column.field]} options={filterOptions[column.field]}
+            disabled={filterReadOnly} words={labels}
+            onChange={(value) => onFilter(column.field, value)} />
+        </div>
+        : <label className="dt-gallery-filter" key={column.field}>
         {labels.filter(column.headerName ?? column.field)}
         <input className="dt-control" type="search"
           disabled={filterReadOnly}

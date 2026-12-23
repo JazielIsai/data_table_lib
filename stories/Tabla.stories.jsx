@@ -67,6 +67,22 @@ export const Virtualizada = {
   argTypes: { rows: { control: false } }
 };
 
+// Each person gains a start date and a number of projects to filter by range.
+const staff = people.map((person, index) => ({ ...person,
+  joined: `2026-${String(1 + (index % 12)).padStart(2, '0')}-${String(3 + index * 2).padStart(2, '0')}`,
+  projects: (index * 5) % 13 }));
+export const FiltrosPorTipo = {
+  name: 'Filtros por tipo',
+  args: {
+    rows: staff, paginationEnabled: true,
+    columns: [
+      { field: 'name', headerName: 'Nombre', sortable: true, filterable: true, width: 190 },
+      { field: 'team', headerName: 'Equipo', filter: 'options' },
+      { field: 'joined', headerName: 'Ingreso', sortable: true, filter: 'dateRange', width: 170 },
+      { field: 'projects', headerName: 'Proyectos', sortable: true, filter: 'range', width: 150 }
+    ]
+  }
+};
 export const Vacia = { name: 'Vacía', args: { rows: [], emptyMessage: 'Todavía no hay personas' } };
 export const Cargando = { args: { rows: [], loading: true } };
 export const ConError = {

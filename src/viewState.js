@@ -1,4 +1,5 @@
 import { normalizeColumnOrder } from './columnState.js';
+import { filterKind, isStorableFilter, isValidFilterValue } from './filterValues.js';
 
 const VERSION = 1;
 const MAX_VIEW_PARAM_LENGTH = 8192;
@@ -13,7 +14,7 @@ function compactView(view) {
   if (typeof view.search === 'string' && view.search !== '') result.search = view.search;
   if (isPlainObject(view.filters)) {
     const filters = Object.fromEntries(Object.entries(view.filters)
-      .filter(([, value]) => typeof value === 'string' && value !== ''));
+      .filter(([, value]) => isStorableFilter(value)));
     if (Object.keys(filters).length) result.filters = filters;
   }
   if (view.sort) result.sort = view.sort;
@@ -72,7 +73,8 @@ export function normalizeView(view, columns, { sortable = false, galleryAvailabl
   if (typeof view.search === 'string') result.search = view.search;
   if (isPlainObject(view.filters)) {
     result.filters = Object.fromEntries(Object.entries(view.filters)
-      .filter(([field, value]) => byField.has(field) && typeof value === 'string'));
+      .filter(([field, value]) => byField.has(field)
+        && isValidFilterValue(filterKind(byField.get(field)), value)));
   }
   if ('sort' in view) {
     const sort = view.sort;

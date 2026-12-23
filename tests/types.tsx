@@ -194,3 +194,20 @@ export const complete: string = pt.labels.saveError;
 export const NoCode = () => <Table rows={[]} locale={{ labels: {} }} />;
 // @ts-expect-error Portuguese is an object from /locales
 export const PtName = () => <Table rows={[]} locale="pt" />;
+
+import type { FilterValue, Filters, TableRowsQuery } from '@isai_dev/data_table_lib';
+// Today's filter code keeps compiling.
+const legacyFilter = (value: unknown, filter: string) => String(value).includes(filter);
+const legacyChange = (filters: Record<string, string>) => filters;
+const legacyQuery = (query: TableRowsQuery) => new URLSearchParams({ name: query.filters.name ?? '' });
+export const LegacyFilters = () => <Table rows={[]} filters={{ a: 'x' }} onFiltersChange={legacyChange}
+  columns={[{ field: 'a', filterable: true, filterFn: legacyFilter }]}
+  loadRows={async (query) => { legacyQuery(query); return { rows: [] }; }} />;
+// Typed filters.
+const typed: Filters = { amount: { min: 1 }, date: { max: '2026-12-31' }, status: ['Pagado', true] };
+const one: FilterValue = { min: 1, max: 5 };
+export const TypedFilters = () => <Table rows={[]} filters={{ ...typed, x: one }}
+  columns={[{ field: 'amount', filter: 'range' }, { field: 'date', filter: 'dateRange' },
+    { field: 'status', filter: 'options', filterFn: (_value, filter) => Array.isArray(filter) }]} />;
+// @ts-expect-error unknown filter kind
+export const BadFilter = () => <Table rows={[]} columns={[{ field: 'a', filter: 'between' }]} />;

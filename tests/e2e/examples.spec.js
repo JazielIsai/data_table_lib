@@ -359,7 +359,30 @@ test('the orders example totals every filtered order and opens an order\'s produ
   const { fromXlsx } = await import('../../dist/xlsx.js');
   const bytes = await readFile(file);
   const sheet = await fromXlsx(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-  expect(sheet.at(-1)).toEqual(['Total · 2 pedidos', null, null, 8, 6005]);
+  expect(sheet.at(-1)).toEqual(['Total · 2 pedidos', null, null, null, 8, 6005]);
+  const { violations } = await new AxeBuilder({ page }).include('main > section:nth-of-type(12)').analyze();
+  expect(violations.map((item) => item.id)).toEqual([]);
+});
+
+test('the orders example filters by amount, date and status', async ({ page }) => {
+  await page.goto('./');
+  const section = page.locator('main > section').nth(11);
+  const footer = section.locator('tfoot');
+  const orders = () => section.locator('tbody tr > :nth-child(2)');
+  await section.getByLabel('Filtrar Importe: Mín.').fill('5000');
+  await expect(orders()).toHaveText(['1042', '1043', '1045', '1053']);
+  await section.getByLabel('Filtrar Fecha: Desde').fill('2026-12-02');
+  await expect(orders()).toHaveText(['1043', '1045', '1053']);
+  await expect(footer).toContainText('Total · 3 pedidos');
+  await expect(footer).toContainText('$19,800.00');
+  await section.getByLabel('Filtrar Estado').click();
+  await section.getByRole('checkbox', { name: 'Enviado' }).check();
+  await expect(orders()).toHaveText(['1045', '1053']);
+  await section.getByRole('checkbox', { name: 'Enviado' }).uncheck();
+  await section.getByRole('checkbox', { name: 'Entregado' }).check();
+  await expect(section.getByText('No hay datos')).toBeVisible();
+  await section.getByRole('button', { name: 'Limpiar filtro de Estado' }).click();
+  await expect(orders()).toHaveText(['1043', '1045', '1053']);
   const { violations } = await new AxeBuilder({ page }).include('main > section:nth-of-type(12)').analyze();
   expect(violations.map((item) => item.id)).toEqual([]);
 });

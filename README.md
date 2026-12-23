@@ -285,7 +285,7 @@ const rows = [
 />;
 ```
 
-`sortable` en la tabla habilita todas las columnas; `sortable: true` en una columna habilita sólo esa columna. `sortable: false` la excluye aunque la tabla lo tenga activo. `filterable: true` añade un filtro de texto a la columna. La búsqueda global revisa las columnas visibles, salvo las que declaran `searchable: false`.
+`sortable` en la tabla habilita todas las columnas; `sortable: true` en una columna habilita sólo esa columna. `sortable: false` la excluye aunque la tabla lo tenga activo. `filterable: true` añade un filtro de texto a la columna; `filter` añade un filtro por tipo (ver [Filtros por tipo](#filtros-por-tipo)). La búsqueda global revisa las columnas visibles, salvo las que declaran `searchable: false`.
 
 Para selección controlada:
 
@@ -301,6 +301,53 @@ const [selectedIds, setSelectedIds] = useState([]);
 ```
 
 La casilla del encabezado selecciona o deselecciona **la página visible**. Los IDs seleccionados de otras páginas permanecen. `loadedRows` contiene únicamente las filas seleccionadas presentes en `rows`; para acciones entre páginas remotas, usa `ids`.
+
+## Filtros por tipo
+
+Un filtro de texto busca lo escrito dentro de la celda: `10` encuentra 10, 100 y 310. Para números, fechas y valores fijos, pide un filtro por tipo con `filter`:
+
+```jsx
+const columns = [
+  { field: 'amount', headerName: 'Importe', filter: 'range' },        // mín. y máx.
+  { field: 'date', headerName: 'Fecha', filter: 'dateRange' },        // desde y hasta
+  { field: 'status', headerName: 'Estado', filter: 'options',         // lista con casillas
+    options: [{ value: 'paid', label: 'Pagado' }, { value: 'pending', label: 'Pendiente' }] }
+];
+```
+
+| `filter` | Control | Valor en `filters` | Pasa la fila cuando |
+| --- | --- | --- | --- |
+| *(sin)* con `filterable` | texto | `'ana'` | la celda contiene el texto, como siempre |
+| `'range'` | dos números | `{ min: 100, max: 500 }` | `100 <= valor <= 500` |
+| `'dateRange'` | dos fechas | `{ min: '2026-12-01', max: '2026-12-15' }` | el día de la celda está entre ambas |
+| `'options'` | lista con casillas | `['paid', 'pending']` | el valor de la celda está en la lista |
+
+- `filter` ya implica `filterable`. Sin `filter`, la columna sigue con su filtro de texto y nada cambia.
+- Los extremos cuentan. Si falta uno, sólo se aplica el otro. Un filtro vacío no filtra y desaparece de `filters`.
+- Rangos de números: una celda vacía o que no es número no pasa mientras haya un extremo.
+- Fechas: vale un `Date` o un texto ISO (`'2026-12-15'` o `'2026-12-15T10:30'`); se compara el día completo.
+- Opciones: usa `options` de la columna. En columnas `checkbox` y `switch` son Sí / No; si no hay `options`, la lista muestra los valores distintos de las filas. Si la celda es un arreglo (`checkbox-group`), pasa cuando alguno de sus valores está elegido.
+- Cada filtro activo tiene un botón **×** para limpiarlo. La galería muestra los mismos controles.
+- `filterFn(value, filter, row)` sigue mandando si la defines, y recibe el valor nuevo.
+- Las vistas guardadas, los enlaces compartidos y los totales del pie siguen a estos filtros.
+
+**Con datos del servidor**, `loadRows`, `useQueryRows`, `useSwrRows` y `onFiltersChange` reciben esos valores tal cual. Mientras alguien escribe un rango de números la tabla espera 300 ms antes de consultar, como con la búsqueda; las fechas y las opciones consultan al momento. Declara `options` en la columna: sin ellas la lista sólo conoce la página cargada. Una forma de enviarlos en la URL:
+
+```js
+loadRows={async ({ search, filters, sort, pageIndex, pageSize }, { signal }) => {
+  const params = new URLSearchParams({ search, page: pageIndex + 1, size: pageSize });
+  const { amount, date, status } = filters;
+  if (amount?.min != null) params.set('amount_min', amount.min);
+  if (amount?.max != null) params.set('amount_max', amount.max);
+  if (date?.min) params.set('date_from', date.min);
+  if (date?.max) params.set('date_to', date.max);
+  for (const value of status ?? []) params.append('status', value);
+  const response = await fetch(`/api/orders?${params}`, { signal });
+  return response.json(); // { rows, total }
+}}
+```
+
+En TypeScript, `FilterValue` describe cada valor y `Filters` el objeto completo.
 
 ## Totales y detalle de filas
 
@@ -595,7 +642,7 @@ Los enlaces de vistas compartidas y las vistas guardadas rechazan datos malforma
 }} />
 ```
 
-Cada columna acepta `field`, `headerName`, `hidden`, `hideable`, `reorderable`, `sortable`, `filterable`, `searchable`, `sortFn`, `filterFn`, `type`, `editable`, `options`, `placeholder`, `min`, `max`, `step`, `maxLength`, `rows`, `accept`, `multiple`, `renderCell`, `validate`, `onChange`, `onValueChange`, `onClick`, `label`, `icon`, `ariaLabel` y `style`. Para `type: 'image'`, también acepta `imageAlt`, `imageFit`, `imagePosition`, `imageFallback`, `previewable` y `onImageClick`. Cada acción acepta `id`, `label`, `icon`, `iconName`, `iconOnly`, `iconPosition`, `variant`, `ariaLabel`, `className`, `style`, `disabled` y `onClick`. Si sólo muestra un icono, proporciona un `label` de texto o `ariaLabel`.
+Cada columna acepta `field`, `headerName`, `hidden`, `hideable`, `reorderable`, `sortable`, `filterable`, `filter`, `searchable`, `sortFn`, `filterFn`, `type`, `editable`, `options`, `placeholder`, `min`, `max`, `step`, `maxLength`, `rows`, `accept`, `multiple`, `renderCell`, `validate`, `onChange`, `onValueChange`, `onClick`, `label`, `icon`, `ariaLabel` y `style`. Para `type: 'image'`, también acepta `imageAlt`, `imageFit`, `imagePosition`, `imageFallback`, `previewable` y `onImageClick`. Cada acción acepta `id`, `label`, `icon`, `iconName`, `iconOnly`, `iconPosition`, `variant`, `ariaLabel`, `className`, `style`, `disabled` y `onClick`. Si sólo muestra un icono, proporciona un `label` de texto o `ariaLabel`.
 
 Los nombres anteriores `getColumns`, `getRows`, `getButtons` y `onCaption` siguen disponibles. En `TableEdit`, `getButtons` conserva `onClick(event, row)`; el prop nuevo `actions` usa `onClick(row, event)`. Si pasas ambas versiones, prevalece el nombre nuevo.
 

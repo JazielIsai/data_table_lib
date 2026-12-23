@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
+import { typingKey } from './filterValues.js';
 
 const SEARCH_DELAY = 300;
 
 /**
  * Search, filters, sort and page for a table whose rows come from a cache library.
- * The search box shows every key at once; the query only sees it after a short pause.
+ * The search box and number ranges show every key at once; the query only sees them after a short pause.
  */
 export function useRowsQueryState({ pageSize = 10, search: initialSearch = '', filters: initialFilters = {},
   sort: initialSort = null } = {}) {
   const [search, setSearch] = useState(initialSearch);
   const [settledSearch, setSettledSearch] = useState(initialSearch);
   const [filters, setFilters] = useState(initialFilters);
+  const [settledFilters, setSettledFilters] = useState(initialFilters);
   const [sort, setSort] = useState(initialSort);
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize });
 
@@ -20,7 +22,18 @@ export function useRowsQueryState({ pageSize = 10, search: initialSearch = '', f
     return () => clearTimeout(timer);
   }, [search, settledSearch]);
 
-  const query = { search: settledSearch, filters, sort, pageIndex: pagination.pageIndex,
+  // Number ranges are typed like the search, so they wait too; other filters apply at once.
+  useEffect(() => {
+    if (filters === settledFilters) return undefined;
+    if (typingKey('', filters) === typingKey('', settledFilters)) {
+      setSettledFilters(filters);
+      return undefined;
+    }
+    const timer = setTimeout(() => setSettledFilters(filters), SEARCH_DELAY);
+    return () => clearTimeout(timer);
+  }, [filters, settledFilters]);
+
+  const query = { search: settledSearch, filters: settledFilters, sort, pageIndex: pagination.pageIndex,
     pageSize: pagination.pageSize };
   const tableProps = {
     search, onSearchChange: setSearch,
