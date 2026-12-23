@@ -41,7 +41,7 @@ for (const docs of entries.filter((entry) => entry.type === 'docs')) {
 }
 
 test('the menu follows the order of the guide, not the alphabet', () => {
-  expect([...new Set(entries.map((entry) => entry.title))]).toEqual(['Tabla', 'Edición', 'Fotos', 'Datos remotos',
+  expect([...new Set(entries.map((entry) => entry.title))]).toEqual(['Tabla', 'Totales y detalle', 'Edición', 'Fotos', 'Datos remotos',
     'Vistas guardadas', 'Importar y exportar', 'Temas', 'Idiomas']);
 });
 
@@ -102,3 +102,35 @@ for (const story of stories.filter((entry) => entry.title === 'Temas')) {
     }
   });
 }
+
+test('opening details in a virtual table keeps scrolling in place', async ({ page }) => {
+  const problems = await open(page, 'totales-y-detalle--detalle-virtual');
+  const scroller = page.locator('#storybook-root .dt-scroll');
+  const rowWith = (id) => page.locator('#storybook-root tbody tr', { has: page.getByRole('button', { name: new RegExp(`fila ${id}$`) }) });
+  // Where a row sits in the scrolled content; it must not move when other rows come and go.
+  const place = (id) => rowWith(id).evaluate((row) => row.getBoundingClientRect().top
+    - row.closest('.dt-scroll').getBoundingClientRect().top + row.closest('.dt-scroll').scrollTop);
+  await page.getByRole('button', { name: 'Mostrar detalle de la fila 3' }).click();
+  await page.getByRole('button', { name: 'Mostrar detalle de la fila 5' }).click();
+  await expect(page.getByText('Fila 5: detalle')).toBeVisible();
+  // The detail sits right below its row and the next row right below the detail.
+  const rowBox = await rowWith(5).boundingBox();
+  const detailBox = await page.locator('.dt-detail-row', { hasText: 'Fila 5:' }).boundingBox();
+  const nextBox = await rowWith(6).boundingBox();
+  expect(Math.abs(detailBox.y - (rowBox.y + rowBox.height))).toBeLessThan(2);
+  expect(Math.abs(nextBox.y - (detailBox.y + detailBox.height))).toBeLessThan(2);
+  await scroller.evaluate((element) => { element.scrollTop = 500; });
+  await expect(rowWith(3)).toHaveCount(1);
+  const before = await place(16);
+  // Scroll until rows 3 and 5 and their details leave the DOM; row 16 must stay where it was.
+  await scroller.evaluate((element) => { element.scrollTop = 1100; });
+  await expect(rowWith(3)).toHaveCount(0);
+  expect(Math.abs(await place(16) - before)).toBeLessThan(2);
+  await scroller.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await page.getByRole('button', { name: 'Mostrar detalle de la fila 500' }).click();
+  await scroller.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await expect(page.getByText('Fila 500: detalle')).toBeInViewport();
+  await scroller.evaluate((element) => { element.scrollTop = 0; });
+  await expect(page.getByText('Fila 3: detalle')).toBeVisible();
+  expect(problems).toEqual([]);
+});

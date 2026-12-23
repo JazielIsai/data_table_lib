@@ -131,3 +131,24 @@ test('TableEdit gets toggles too, in every language', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Show details of row 1' }));
   assert.ok(screen.getByRole('button', { name: 'Hide details of row 1' }));
 });
+
+test('arrow keys skip the detail row, leave its own fields alone and reach the toggle', () => {
+  render(h(TableEdit, { rows: people.slice(0, 2), columns: [{ field: 'name', headerName: 'Nombre', type: 'text' }],
+    defaultExpandedRowIds: [1], renderDetail: (row) => h('textarea', { 'aria-label': `Notas ${row.name}` }) }));
+  const [first, second] = document.querySelectorAll('tbody td[data-dt-col="1"] input');
+  first.focus();
+  first.setSelectionRange(0, 0);
+  fireEvent.keyDown(first, { key: 'ArrowDown' });
+  assert.ok(document.activeElement === second, 'down goes past the open detail');
+  const notes = screen.getByRole('textbox', { name: 'Notas Ana' });
+  notes.focus();
+  assert.equal(fireEvent.keyDown(notes, { key: 'ArrowDown' }), true, 'not taken by the table');
+  assert.equal(fireEvent.keyDown(notes, { key: 'ArrowLeft' }), true);
+  assert.ok(document.activeElement === notes);
+  first.focus();
+  first.setSelectionRange(0, 0);
+  fireEvent.keyDown(first, { key: 'ArrowLeft' });
+  assert.ok(document.activeElement === toggle(1), 'the toggle is a cell too');
+  fireEvent.keyDown(toggle(1), { key: 'ArrowDown' });
+  assert.ok(document.activeElement === toggle(2));
+});

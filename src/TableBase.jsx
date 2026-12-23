@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { filterRows, paginateRows, sortRows } from './rowModel.js';
 import { imageDetails } from './ImageCell.jsx';
 import { ActionButton } from './cells.jsx';
@@ -141,6 +141,8 @@ export function DataTable({
       ? async (draft, originalRow) => { await onSave(draft, originalRow); remote.retry(); }
       : onSave });
   const photoUploads = usePhotoUploads({ setValue, words });
+  const expanded = useExpandedRows({ controlled: expandedRowIds, defaultIds: defaultExpandedRowIds,
+    onChange: onExpandedChange });
   const actionItems = Array.isArray(actions) ? actions : [];
   const bulkActionItems = Array.isArray(bulkActions) ? bulkActions : [];
   const hasActions = actionItems.length > 0 || saveMode;
@@ -178,8 +180,8 @@ export function DataTable({
   const showViewMenu = Boolean(viewsKey) || linksEnabled;
   visibleFieldsRef.current = new Set(visibleColumns.map((column) => String(column.field)));
   const hasDetail = typeof renderDetail === 'function';
-  const expanded = useExpandedRows({ controlled: expandedRowIds, defaultIds: defaultExpandedRowIds,
-    onChange: onExpandedChange });
+  const detailOpen = useCallback((row, key) => hasDetail && expanded.expandedSet.has(key)
+    && (!canExpand || canExpand(row)), [hasDetail, expanded.expandedSet, canExpand]);
   const colSpan = visibleColumns.length + (selectable ? 1 : 0) + (hasDetail ? 1 : 0) + (hasActions ? 1 : 0);
 
   const processedRows = useMemo(() => {
@@ -217,7 +219,7 @@ export function DataTable({
   };
   const { virtualEnabled, virtualHeight, renderedRows, topSpacer, bottomSpacer, measureElement,
     scrollToRow } =
-    useVirtualRows({ virtualization, layout, pageRows, getRowId, scrollRef,
+    useVirtualRows({ virtualization, layout, pageRows, getRowId, scrollRef, isOpen: detailOpen,
       resetKeys: [search, JSON.stringify(filters ?? {}), sort?.field, sort?.direction, pageIndex, pageSize] });
   // The viewer walks every filtered row, not only the current page.
   const previewColumn = imagePreview && columnByField.get(imagePreview.field);
@@ -440,7 +442,7 @@ export function DataTable({
         fileVersions, updateEdit, setValue, photoUploads, saveRow, clearDraft, onSave, onCancel,
         saveLabel, cancelLabel, actionItems, legacyEditActions,
         refreshing, scrollToRow, footer, activeLocale,
-        detail: hasDetail ? { render: renderDetail, canExpand, expandedSet: expanded.expandedSet,
+        detail: hasDetail ? { render: renderDetail, canExpand, isOpen: detailOpen,
           toggle: expanded.toggle } : null,
         cellNavigation: cellNavigation ?? editable
       }} />}

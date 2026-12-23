@@ -113,14 +113,21 @@ export function TableGrid({
             role="status">{loadingMessage}</td></tr>
             : pageRows.length === 0 ? <tr><td className="dt-empty"
               colSpan={Math.max(colSpan, 1)}>{emptyMessage}</td></tr>
-            : renderedRows.map(({ row: originalRow, index: rowIndex, item }) => {
+            : renderedRows.map(({ kind, row: originalRow, index: rowIndex, item }) => {
               const id = getRowId(originalRow, rowIndex);
               const key = String(id);
+              const detailId = `${errorPrefix}-detail-${key}`;
+              const detailRow = (virtualItem) => <tr key={`${key}:detail`} data-index={virtualItem?.index}
+                ref={virtualItem ? measureElement : undefined}
+                className={joinClasses('dt-detail-row', slotClass(classNames.detailRow, originalRow, rowIndex))}>
+                <td id={detailId} colSpan={Math.max(colSpan, 1)}>
+                  <div className="dt-detail">{detail.render(originalRow, rowIndex)}</div>
+                </td>
+              </tr>;
+              if (kind === 'detail') return detailRow(item);
               const row = saveMode ? drafts[key] ?? originalRow : originalRow;
               const disabled = Boolean(saving[key]);
-              const open = Boolean(detail) && detail.expandedSet.has(key)
-                && (!detail.canExpand || detail.canExpand(originalRow));
-              const detailId = `${errorPrefix}-detail-${key}`;
+              const open = Boolean(detail) && detail.isOpen(originalRow, key);
               return <Fragment key={id}><tr data-index={item?.index} className={slotClass(classNames.row, originalRow, rowIndex) || undefined}
                 ref={item ? measureElement : undefined}
                 aria-rowindex={item ? rowIndex + 2 : undefined}
@@ -140,7 +147,7 @@ export function TableGrid({
                     aria-label={open ? words.collapseRow(id) : words.expandRow(id)}
                     onClick={() => detail.toggle(id)}>
                     <span aria-hidden="true">›</span>
-                  </button>)}
+                  </button>, 'td', cellNavigation ? { 'data-dt-row': rowIndex, 'data-dt-col': -1 } : {})}
                 {visibleColumns.map((column, columnIndex) => {
                   const fieldError = validation[key]?.[column.field];
                   const errorId = `${errorPrefix}-${key}-${column.field}`;
@@ -195,11 +202,7 @@ export function TableGrid({
                   {saveErrors[key] && <span className="dt-field-error" role="alert">{saveErrors[key]}</span>}
                 </td>}
               </tr>
-              {open && <tr className={joinClasses('dt-detail-row', slotClass(classNames.detailRow, originalRow, rowIndex))}>
-                <td id={detailId} colSpan={Math.max(colSpan, 1)}>
-                  <div className="dt-detail">{detail.render(originalRow, rowIndex)}</div>
-                </td>
-              </tr>}</Fragment>;
+              {open && !item && detailRow(null)}</Fragment>;
             })}
           {virtualEnabled && bottomSpacer > 0 && <tr aria-hidden="true" className="dt-virtual-spacer">
             <td colSpan={Math.max(colSpan, 1)} style={{ height: bottomSpacer }} /></tr>}

@@ -5,7 +5,7 @@ export default {
     name: '@storybook/react-vite',
     options: { builder: { viteConfigPath: '.storybook/vite.config.js' } }
   },
-  storySorts: [{ order: ['Tabla', 'Edición', 'Fotos', 'Datos remotos', 'Vistas guardadas',
+  storySorts: [{ order: ['Tabla', 'Totales y detalle', 'Edición', 'Fotos', 'Datos remotos', 'Vistas guardadas',
     'Importar y exportar', 'Temas', 'Idiomas'] }],
   core: { disableTelemetry: true, disableWhatsNewNotifications: true },
   // It needs TypeScript's old compiler API, which TypeScript 7 does not have.
