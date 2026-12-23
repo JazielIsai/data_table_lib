@@ -146,3 +146,10 @@ test('query: a search on a later page goes back to the first page', async () => 
   await waitFor(() => assert.equal(names()[0], 'Persona 2'), { timeout: 1500 });
   assert.deepEqual(calls.at(-1), { search: 'persona 2', filters: {}, sort: null, pageIndex: 0, pageSize: 10 });
 });
+
+for (const [name, adapter] of Object.entries(adapters)) {
+  test(`${name}: totals in the API answer reach the footer`, async () => {
+    adapter(async (query) => ({ rows: people.slice(0, query.pageSize), total: 25, totals: { name: 'Equipo de 25' } }));
+    await waitFor(() => assert.match(document.querySelector('tfoot')?.textContent ?? '', /Equipo de 25/));
+  });
+}

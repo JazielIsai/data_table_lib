@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { imageDetails } from './ImageCell.jsx';
 import { printText } from './printText.js';
+import { formatTotal } from './totals.js';
 
 const IMAGE_WAIT = 5000;
 
@@ -20,6 +21,7 @@ th, td { padding: 4pt 6pt; border-bottom: 0.5pt solid #bbb; text-align: left; ve
 th { border-bottom: 1pt solid #333; font-weight: 600; background: #f2f2f2; }
 tbody tr:nth-child(even) td { background: #fafafa; }
 .dt-print-number { text-align: right; font-variant-numeric: tabular-nums; }
+.dt-print-total td { font-weight: 600; border-top: 1pt solid #333; border-bottom: 0; background: #fff; }
 img { display: block; width: 48pt; height: 48pt; object-fit: cover; border-radius: 3pt; }
 `;
 
@@ -37,7 +39,7 @@ function imagesReady(doc) {
 }
 
 function PrintDocument({ job, words }) {
-  const { rows, columns, title, locale } = job;
+  const { rows, columns, title, locale, totalsRow, totalLabel } = job;
   const date = new Date().toLocaleString(locale, { dateStyle: 'long', timeStyle: 'short' });
   // Columns of plain numbers line up on the right, header included.
   const numeric = new Set(columns.filter((column) => !column.renderCell && !column.options?.length
@@ -63,8 +65,18 @@ function PrintDocument({ job, words }) {
         return <td key={column.field} className={numeric.has(column.field) ? 'dt-print-number' : undefined}>
           {printText(value, column, words, locale)}</td>;
       })}</tr>)}</tbody>
+      {totalsRow && <PrintTotals {...{ columns, totalsRow, totalLabel, locale, numeric }} />}
     </table>
   </>;
+}
+
+function PrintTotals({ columns, totalsRow, totalLabel, locale, numeric }) {
+  const isTotal = (column) => Boolean(column.total) || Object.hasOwn(totalsRow, column.field);
+  const labelIndex = columns.findIndex((column) => !isTotal(column));
+  return <tfoot><tr className="dt-print-total">{columns.map((column, index) =>
+    <td key={column.field} className={isTotal(column) || numeric.has(column.field) ? 'dt-print-number' : undefined}>
+      {isTotal(column) ? formatTotal(totalsRow[column.field], column, locale) : index === labelIndex ? totalLabel : null}
+    </td>)}</tr></tfoot>;
 }
 
 /** Prints a job from a hidden frame, so the page itself (pagination, virtual rows) does not matter. */

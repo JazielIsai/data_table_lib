@@ -46,6 +46,9 @@
 .dt-table tbody tr:hover .dt-pinned-left, .dt-table tbody tr:hover .dt-pinned-right { background: var(--dt-surface-hover); }
 .dt-table tbody tr[aria-selected="true"] .dt-pinned-left,
 .dt-table tbody tr[aria-selected="true"] .dt-pinned-right { background: color-mix(in srgb, var(--dt-accent) 10%, var(--dt-surface)); }
+.dt-footer td { position: sticky; bottom: 0; z-index: 1; border-top: 1px solid var(--dt-separator); border-bottom: 0; background: var(--dt-surface); font-weight: 600; white-space: nowrap; }
+.dt-table tfoot .dt-pinned-left, .dt-table tfoot .dt-pinned-right { z-index: 2; }
+.dt-total { text-align: right; font-variant-numeric: tabular-nums; }
 .dt-table .dt-pinned-left { box-shadow: 1px 0 var(--dt-separator); }
 .dt-table .dt-pinned-right { box-shadow: -1px 0 var(--dt-separator); }
 .dt-resizable-heading { position: relative; padding-right: 25px !important; }
@@ -206,6 +209,14 @@
 .dt-filter-row th { padding-top: 0; }
 .dt-filter-row .dt-control { min-width: 7rem; font-size: 13px; }
 .dt-selection { width: 42px; text-align: center; }
+.dt-expand-cell { width: 40px; padding-left: 8px !important; padding-right: 0 !important; }
+.dt-expand { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--dt-radius-control); background: transparent; color: var(--dt-secondary); font: 600 18px/1 inherit; cursor: pointer; }
+.dt-expand span { transition: transform .15s ease; }
+.dt-expand[aria-expanded="true"] span { transform: rotate(90deg); }
+.dt-expand:hover { background: var(--dt-surface-hover); color: var(--dt-text); }
+.dt-expand:focus-visible { outline: 3px solid var(--dt-focus); outline-offset: 1px; }
+.dt-detail-row > td { padding: 0 !important; background: color-mix(in srgb, var(--dt-text) 3%, var(--dt-surface)); }
+.dt-detail { padding: 14px 18px 18px 58px; }
 .dt-selection input { width: 18px; height: 18px; margin: 0; accent-color: var(--dt-accent); cursor: pointer; }
 .dt-selection input:focus-visible { outline: 3px solid var(--dt-focus); outline-offset: 3px; }
 .dt-primary { background: var(--dt-accent); color: var(--dt-on-accent); border-color: var(--dt-accent); }
@@ -265,6 +276,7 @@
 @media (prefers-reduced-motion: reduce) {
   .dt-button:active { transform: none; }
   .dt-boolean-switch input, .dt-boolean-switch input::before { transition: none; }
+  .dt-expand span { transition: none; }
   .dt-image-loading, .dt-image-loaded { animation: none; }
   .dt-refreshing .dt-table tbody, .dt-refreshing .dt-gallery-grid { transition: none; }
 }

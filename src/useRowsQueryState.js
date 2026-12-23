@@ -40,6 +40,7 @@ export function rowsProps(tableProps, { data, waiting, fetching, error, retry })
     ...tableProps,
     rows,
     rowCount: data?.total != null && Number.isFinite(total) ? total : rows.length,
+    ...(data?.totals ? { totals: data.totals } : {}),
     loading: Boolean(waiting && !data),
     refreshing: Boolean(fetching && data),
     error: error ? (error.message || String(error)) : null,

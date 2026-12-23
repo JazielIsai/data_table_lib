@@ -15,7 +15,7 @@ export function useColumnLayout({
   controlledColumnOrder, onColumnOrderChange,
   controlledColumnVisibility, onColumnVisibilityChange,
   controlledColumnWidths, onColumnWidthsChange,
-  resizableColumns, pinActions, selectable, hasActions, emitView
+  resizableColumns, pinActions, selectable, detailToggle, hasActions, emitView
 }) {
   const [storedColumns, setStoredColumns] = useState(() => {
     const saved = loadColumnPreferences(columnPreferencesKey, columnDefaults);
@@ -68,7 +68,7 @@ export function useColumnLayout({
   const pinStyle = (column) => {
     if (column.pinned === 'left') {
       const previous = visibleColumns.slice(0, visibleColumns.indexOf(column));
-      return { left: (selectable ? 42 : 0) + previous.reduce((sum, item) => sum + (widthFor(item) ?? 160), 0) };
+      return { left: (selectable ? 42 : 0) + (detailToggle ? 40 : 0) + previous.reduce((sum, item) => sum + (widthFor(item) ?? 160), 0) };
     }
     if (column.pinned === 'right') {
       const following = visibleColumns.slice(visibleColumns.indexOf(column) + 1);

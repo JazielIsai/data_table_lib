@@ -11,6 +11,7 @@ import ThemesExample from './ThemesExample.jsx';
 import ThumbnailsExample from './ThumbnailsExample.jsx';
 import SwrExample from './SwrExample.jsx';
 import RouterExample from './RouterExample.jsx';
+import OrdersExample from './OrdersExample.jsx';
 import '@isai_dev/data_table_lib/style.css';
 import './styles.css';
 
@@ -31,6 +32,7 @@ createRoot(document.getElementById('root')).render(
       <section><h2>9. Miniaturas con Cloudinary</h2><ThumbnailsExample /></section>
       <section><h2>10. Datos remotos con SWR</h2><SwrExample /></section>
       <section><h2>11. Vista en la URL con React Router</h2><RouterExample /></section>
+      <section><h2>12. Pedidos con totales y detalle</h2><OrdersExample /></section>
     </main>
   </StrictMode>
 );

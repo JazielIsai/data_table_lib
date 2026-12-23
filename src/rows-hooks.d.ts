@@ -13,6 +13,8 @@ export type TableRowsFetcher<Row extends TableRow> =
 export interface TableRowsHookResult<Row extends TableRow> {
   rows: Row[];
   rowCount: number;
+  /** The `totals` of the API answer, when it sends them. */
+  totals?: Record<string, unknown>;
   loading: boolean;
   refreshing: boolean;
   error: string | null;

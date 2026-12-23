@@ -61,7 +61,7 @@ También puedes instalar el archivo generado con `npm install /ruta/al/archivo.t
 
 ## Ejemplos ejecutables
 
-`npm run examples` compila la librería y sirve [once ejemplos independientes](https://github.com/JazielIsai/data_table_lib/tree/main/examples) en `http://localhost:5173/examples/`: catálogo de productos, directorio con fotos, panel de datos remotos, tabla local, edición con validación, vistas guardadas, controles de formulario, temas, miniaturas, SWR y vista en la URL con un router. Cada ejemplo importa las entradas públicas del paquete, igual que una aplicación consumidora. La página muestra el código fuente de esos mismos archivos junto a cada demo, para que el ejemplo visual y el código copiable coincidan.
+`npm run examples` compila la librería y sirve [doce ejemplos independientes](https://github.com/JazielIsai/data_table_lib/tree/main/examples) en `http://localhost:5173/examples/`: catálogo de productos, directorio con fotos, panel de datos remotos, tabla local, edición con validación, vistas guardadas, controles de formulario, temas, miniaturas, SWR, vista en la URL con un router y pedidos con totales y detalle. Cada ejemplo importa las entradas públicas del paquete, igual que una aplicación consumidora. La página muestra el código fuente de esos mismos archivos junto a cada demo, para que el ejemplo visual y el código copiable coincidan.
 
 ## Storybook
 
@@ -301,6 +301,38 @@ const [selectedIds, setSelectedIds] = useState([]);
 ```
 
 La casilla del encabezado selecciona o deselecciona **la página visible**. Los IDs seleccionados de otras páginas permanecen. `loadedRows` contiene únicamente las filas seleccionadas presentes en `rows`; para acciones entre páginas remotas, usa `ids`.
+
+## Totales y detalle de filas
+
+`total` en una columna añade una fila fija al pie con la suma, el promedio, el conteo, el mínimo o el máximo de **todas las filas filtradas**, de todas las páginas. Sigue a la búsqueda y a los filtros.
+
+```jsx
+const money = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+const columns = [
+  { field: 'customer', headerName: 'Cliente' },
+  { field: 'items', headerName: 'Artículos', total: 'sum' },
+  { field: 'amount', headerName: 'Importe', total: 'sum', formatTotal: (value) => money.format(value ?? 0) }
+];
+
+<Table columns={columns} rows={orders} searchable paginationEnabled
+  renderDetail={(order) => <OrderLines order={order} />} />
+```
+
+| Prop | Dónde | Uso |
+| --- | --- | --- |
+| `total` | columna | `'sum'`, `'avg'`, `'count'`, `'min'`, `'max'` o `(values, rows) => valor`. Suma, promedio, mínimo y máximo usan números (también textos como `"12.5"`) e ignoran vacíos y texto; `count` cuenta las celdas con valor. |
+| `formatTotal` | columna | `(value) => ReactNode`. Por defecto, números en el idioma de la tabla. |
+| `totals` | tabla | Totales por campo calculados por tu API. Ganan sobre el cálculo local y sirven aunque la columna no tenga `total`. |
+| `totalLabel` | tabla | Texto de la primera columna sin total. Por defecto «Total · 24 filas». |
+| `renderDetail` | tabla | `(row, rowIndex) => ReactNode`. Añade una flecha al inicio de cada fila; el detalle se abre debajo, a todo el ancho. |
+| `canExpand` | tabla | `(row) => boolean`. Las filas sin detalle no tienen flecha. |
+| `expandedRowIds`, `defaultExpandedRowIds`, `onExpandedChange` | tabla | Filas abiertas, controladas o no. |
+
+**Con datos del servidor.** Si sólo filtras u ordenas en el servidor (`manualFiltering`, `manualSorting`), la tabla tiene todas las filas y suma sola. Con `manualPagination`, `loadRows`, `useQueryRows` o `useSwrRows` sólo tiene una página, así que no inventa un total: devuelve `totals` en la respuesta de tu API (`{ rows, total, totals: { amount: 18420.5 } }`) o pásalo con la prop `totals`. Mientras falte, la celda queda vacía y la consola avisa una vez.
+
+**Exportar.** Excel e impresión terminan con una fila de totales calculada sobre las filas que salen: todo lo filtrado, la página o la selección. En Excel los totales son números; `formatTotal` se usa en pantalla y al imprimir. El CSV no lleva totales, para que puedas volver a importarlo. `csvExport.onExport` recibe `totals` en su contexto.
+
+**El detalle** se monta sólo al abrirlo, así que puede cargar sus propios datos. Pueden abrirse varios a la vez y siguen abiertos al cambiar de página. Funciona con virtualización y con las flechas del teclado, que saltan el detalle. No aparece en la galería, al imprimir ni en las exportaciones. Como en la selección, da un `id` a cada fila: sin él, la tabla usa la posición en la página.
 
 ## Datos del servidor
 

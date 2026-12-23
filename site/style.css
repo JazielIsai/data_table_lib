@@ -93,6 +93,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid #2864df; outline-offs
 .theme-demo { padding: 16px; border-radius: 12px; background: #f4f4f5; }
 .theme-demo.dark { background: #09090b; }
 .demo-live p code { overflow-wrap: anywhere; }
+.order-lines { width: 100%; max-width: 520px; border-collapse: collapse; font-size: .9rem; }
+.order-lines caption { margin-bottom: 6px; text-align: left; font-weight: 600; }
+.order-lines th, .order-lines td { padding: 5px 8px; border-bottom: 1px solid var(--dt-separator); text-align: left; }
+.order-lines th { color: var(--dt-secondary); font-size: .8rem; font-weight: 600; }
+.order-lines td:not(:first-child), .order-lines th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 p.example-url { margin: 12px 0; overflow-wrap: anywhere; padding: 9px 12px; border: 1px solid #dce3ed; border-radius: 8px; font: .8rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 nav.example-toggle-group a.dt-button { text-decoration: none; }
 .demo-live .dt-container { box-shadow: none; }

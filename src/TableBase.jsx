@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { filterRows, paginateRows, sortRows } from './rowModel.js';
 import { imageDetails } from './ImageCell.jsx';
 import { ActionButton } from './cells.jsx';
@@ -17,6 +17,8 @@ import { PrintFrame } from './PrintFrame.jsx';
 import { joinClasses } from './classNames.js';
 import { useCsvExport } from './useCsvExport.js';
 import { useVirtualRows } from './useVirtualRows.js';
+import { columnTotals, hasTotals } from './totals.js';
+import { useExpandedRows } from './useExpandedRows.js';
 import { useRemoteRows } from './useRemoteRows.js';
 import { TableToolbar } from './TableToolbar.jsx';
 import { TableGrid } from './TableGrid.jsx';
@@ -36,6 +38,8 @@ export function DataTable({
   virtualization = false,
   manualSorting: manualSortingProp = false, manualFiltering: manualFilteringProp = false,
   manualPagination: manualPaginationProp = false, rowCount: rowCountProp, loadRows, refreshKey,
+  totals: totalsProp, totalLabel,
+  renderDetail, canExpand, expandedRowIds, defaultExpandedRowIds, onExpandedChange,
   selectable = false, selectedRowIds: controlledSelected, onSelectionChange,
   defaultImageView = 'thumbnail', imageView: controlledImageView,
   onImageViewChange, allowImageViewChange = false,
@@ -122,6 +126,8 @@ export function DataTable({
     pageSize: Math.max(1, Number(pagination.pageSize) || 10) });
   const rows = remote.enabled ? remote.rows : suppliedRows;
   const rowCount = remote.enabled ? remote.total : rowCountProp;
+  // Totals from the API answer (loadRows) unless the app passes its own.
+  const serverTotals = totalsProp ?? (remote.enabled ? remote.totals : undefined);
   const manualSorting = manualSortingProp || remote.enabled;
   const manualFiltering = manualFilteringProp || remote.enabled;
   const manualPagination = manualPaginationProp || remote.enabled;
@@ -137,6 +143,8 @@ export function DataTable({
       ? async (draft, originalRow) => { await onSave(draft, originalRow); remote.retry(); }
       : onSave });
   const photoUploads = usePhotoUploads({ setValue, words });
+  const expanded = useExpandedRows({ controlled: expandedRowIds, defaultIds: defaultExpandedRowIds,
+    onChange: onExpandedChange });
   const actionItems = Array.isArray(actions) ? actions : [];
   const bulkActionItems = Array.isArray(bulkActions) ? bulkActions : [];
   const hasActions = actionItems.length > 0 || saveMode;
@@ -150,6 +158,7 @@ export function DataTable({
   } = useColumnLayout({ columns, columnDefaults, columnPreferencesKey, seed, fromView, imageView,
     controlledColumnOrder, onColumnOrderChange, controlledColumnVisibility, onColumnVisibilityChange,
     controlledColumnWidths, onColumnWidthsChange, resizableColumns, pinActions, selectable,
+    detailToggle: typeof renderDetail === 'function',
     hasActions, emitView });
   const hasImageColumns = columns.some((column) => column.type === 'image' && !column.hidden);
   const galleryImageColumn = columns.find((column) => column.type === 'image'
@@ -172,7 +181,10 @@ export function DataTable({
   const showExport = Boolean(csvExport);
   const showViewMenu = Boolean(viewsKey) || linksEnabled;
   visibleFieldsRef.current = new Set(visibleColumns.map((column) => String(column.field)));
-  const colSpan = visibleColumns.length + (selectable ? 1 : 0) + (hasActions ? 1 : 0);
+  const hasDetail = typeof renderDetail === 'function';
+  const detailOpen = useCallback((row, key) => hasDetail && expanded.expandedSet.has(key)
+    && (!canExpand || canExpand(row)), [hasDetail, expanded.expandedSet, canExpand]);
+  const colSpan = visibleColumns.length + (selectable ? 1 : 0) + (hasDetail ? 1 : 0) + (hasActions ? 1 : 0);
 
   const processedRows = useMemo(() => {
     const searchColumns = columns.map((column) => ({ ...column,
@@ -188,9 +200,30 @@ export function DataTable({
   const pageIndex = Math.max(0, Math.min(Number(pagination.pageIndex) || 0, maxPage));
   const pageRows = showPagination && !manualPagination
     ? paginateRows(processedRows, pageIndex, pageSize) : processedRows;
+  // Totals cover every filtered row. With one page from a server only its totals are true.
+  const showTotals = layout === 'table' && !loading && pageRows.length > 0
+    && hasTotals(visibleColumns, serverTotals);
+  // Every column's total, keyed by field; the footer shows the visible ones. `columns` is stable
+  // between renders, unlike visibleColumns, so scrolling or typing does not add up again.
+  const totalsByField = useMemo(() => showTotals ? columnTotals(processedRows, columns,
+    { serverTotals, localAllowed: !manualPagination }) : null,
+  [showTotals, processedRows, columns, serverTotals, manualPagination]);
+  const missingServerTotals = showTotals && manualPagination && visibleColumns.some((column) =>
+    column.total && !(serverTotals && Object.hasOwn(serverTotals, column.field)));
+  const warnedTotals = useRef(false);
+  useEffect(() => {
+    if (!missingServerTotals || warnedTotals.current) return;
+    warnedTotals.current = true;
+    console.warn('data_table_lib: with manualPagination or remote data the table only has one page. '
+      + 'Pass the totals from your API in the `totals` prop; until then the footer stays empty.');
+  }, [missingServerTotals]);
+  const footer = totalsByField && {
+    values: totalsByField,
+    label: typeof totalLabel === 'function' ? totalLabel(total) : totalLabel ?? words.totalLabel(total)
+  };
   const { virtualEnabled, virtualHeight, renderedRows, topSpacer, bottomSpacer, measureElement,
     scrollToRow } =
-    useVirtualRows({ virtualization, layout, pageRows, getRowId, scrollRef,
+    useVirtualRows({ virtualization, layout, pageRows, getRowId, scrollRef, isOpen: detailOpen,
       resetKeys: [search, JSON.stringify(filters ?? {}), sort?.field, sort?.direction, pageIndex, pageSize] });
   // The viewer walks every filtered row, not only the current page.
   const previewColumn = imagePreview && columnByField.get(imagePreview.field);
@@ -287,8 +320,19 @@ export function DataTable({
         rowId: getRowId === defaultId ? target?.id : id });
     }
   };
+  const footerLabel = (count) => typeof totalLabel === 'function' ? totalLabel(count)
+    : totalLabel ?? words.totalLabel(count);
+  // Exported totals add up the rows that go out; server-only totals go with the filtered rows.
+  const exportTotals = (exportColumns, scope) => {
+    if (!hasTotals(exportColumns, serverTotals)) return undefined;
+    const serverOnly = scope === 'filtered' && serverTotals ? Object.fromEntries(Object.entries(serverTotals)
+      .filter(([field]) => !columnByField.get(field)?.total)) : undefined;
+    return { of: (list) => columnTotals(list, exportColumns, { serverTotals: serverOnly, localAllowed: true }),
+      label: footerLabel, plainLabel: words.totalLabel };
+  };
   const exportCsv = (format) => {
     const scope = csvExport.scope ?? 'filtered';
+    const exportColumns = visibleColumns.filter((column) => column.type !== 'button');
     runExport({
       format,
       scope,
@@ -297,7 +341,8 @@ export function DataTable({
         : scope === 'page' ? pageRows
         // Remote tables only hold one page; export asks for every filtered row.
         : remote.enabled && !csvExport.onExport ? remote.fetchAll : processedRows,
-      columns: visibleColumns.filter((column) => column.type !== 'button'),
+      columns: exportColumns,
+      totals: exportTotals(exportColumns, scope),
       context: { selectedIds: selected, search, filters, sort,
         pagination: { pageIndex, pageSize }, rowCount: total }
     });
@@ -400,7 +445,9 @@ export function DataTable({
         editable, saveMode, drafts, saving, validation, saveErrors,
         fileVersions, updateEdit, setValue, photoUploads, saveRow, clearDraft, onSave, onCancel,
         saveLabel, cancelLabel, actionItems, legacyEditActions,
-        refreshing, scrollToRow,
+        refreshing, scrollToRow, footer, activeLocale,
+        detail: hasDetail ? { render: renderDetail, canExpand, isOpen: detailOpen,
+          toggle: expanded.toggle } : null,
         cellNavigation: cellNavigation ?? editable
       }} />}
       {showPagination && <TablePagination className={classNames.pagination} {...{ words, total, pageIndex, pageSize, maxPage, loading,
