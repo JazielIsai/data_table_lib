@@ -46,6 +46,9 @@
 .dt-table tbody tr:hover .dt-pinned-left, .dt-table tbody tr:hover .dt-pinned-right { background: var(--dt-surface-hover); }
 .dt-table tbody tr[aria-selected="true"] .dt-pinned-left,
 .dt-table tbody tr[aria-selected="true"] .dt-pinned-right { background: color-mix(in srgb, var(--dt-accent) 10%, var(--dt-surface)); }
+.dt-footer td { position: sticky; bottom: 0; z-index: 1; border-top: 1px solid var(--dt-separator); border-bottom: 0; background: var(--dt-surface); font-weight: 600; white-space: nowrap; }
+.dt-table tfoot .dt-pinned-left, .dt-table tfoot .dt-pinned-right { z-index: 2; }
+.dt-total { text-align: right; font-variant-numeric: tabular-nums; }
 .dt-table .dt-pinned-left { box-shadow: 1px 0 var(--dt-separator); }
 .dt-table .dt-pinned-right { box-shadow: -1px 0 var(--dt-separator); }
 .dt-resizable-heading { position: relative; padding-right: 25px !important; }

@@ -40,6 +40,7 @@ export interface TableClassNames<Row extends TableRow = TableRow> {
   row?: string | ((row: Row, index: number) => string | undefined);
   cell?: string | ((row: Row, column: TableColumn<Row>) => string | undefined);
   pagination?: string;
+  footer?: string;
 }
 export interface TableOption { value: string | number; label: ReactNode }
 export interface TableColumn<Row extends TableRow = TableRow> {
@@ -101,6 +102,13 @@ export interface TableColumn<Row extends TableRow = TableRow> {
   sortFn?: (left: unknown, right: unknown, leftRow: Row, rightRow: Row) => number;
   filterFn?: (value: unknown, filter: string, row: Row) => boolean;
   validate?: (value: unknown, row: Row) => string | null | undefined;
+  /**
+   * A total in the footer over every filtered row, all pages included.
+   * sum, avg, min and max use finite numbers (numeric strings too); count counts non-empty values.
+   */
+  total?: 'sum' | 'avg' | 'count' | 'min' | 'max' | ((values: unknown[], rows: Row[]) => unknown);
+  /** How the total reads on screen and in print. Defaults to the table's language. */
+  formatTotal?: (value: unknown) => ReactNode;
   onChange?: (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>, row: Row) => void;
   /** Immediate mode: receives a boolean for checkbox/switch, an array for checkbox-group,
    * and the chosen option value for radio. Takes precedence over onChange. */
@@ -204,6 +212,7 @@ export interface TableLabels {
   uploadWrongType?: string;
   uploadTooLarge?: (size: string) => string;
   printSummary?: (count: number, date: string) => string;
+  totalLabel?: (count: number) => string;
   importRows?: string;
   importTitle?: string;
   importColumns?: string;
@@ -347,6 +356,13 @@ interface BaseProps<Row extends TableRow> {
   manualFiltering?: boolean;
   manualPagination?: boolean;
   rowCount?: number;
+  /**
+   * Totals by field from your API. Needed with manualPagination or remote data, where the
+   * table only holds one page; they win over local totals and work without `total`.
+   */
+  totals?: Record<string, unknown>;
+  /** First cell of the footer. Defaults to «Total · N filas» in the table's language. */
+  totalLabel?: ReactNode | ((count: number) => ReactNode);
   /**
    * Loads each page from your API. The table handles pagination, debounced search,
    * cancellation (via `signal`), loading and retry; `rows`, `rowCount` and `manual*` are not needed.

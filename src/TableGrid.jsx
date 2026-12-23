@@ -3,6 +3,7 @@ import { ActionIcon } from './ActionIcon.jsx';
 import { ActionButton, SelectionHeader, cellContent } from './cells.jsx';
 import { handleCellKey } from './cellNavigation.js';
 import { useScrollStop } from './useScrollStop.js';
+import { formatTotal } from './totals.js';
 
 /** The table layout: headers, filters, rows (virtualized or not) and inline editing. */
 export function TableGrid({
@@ -14,7 +15,7 @@ export function TableGrid({
   loadingMessage, emptyMessage, getRowId, imageView, openImage, errorPrefix,
   editable, saveMode, drafts, saving, validation, saveErrors, fileVersions, updateEdit, setValue, photoUploads,
   saveRow, clearDraft, onSave, onCancel, saveLabel, cancelLabel, actionItems, legacyEditActions,
-  refreshing = false, cellNavigation = false, scrollToRow, classNames = {}
+  refreshing = false, cellNavigation = false, scrollToRow, footer, activeLocale, classNames = {}
 }) {
   const hintId = cellNavigation ? `${errorPrefix}-cell-keys` : undefined;
   const scrollStop = useScrollStop(scrollRef);
@@ -30,7 +31,7 @@ export function TableGrid({
         style={fixedLayout ? { width: visibleColumns.reduce((sum, column) =>
           sum + (widthFor(column) ?? 160), (selectable ? 42 : 0) + (hasActions ? 160 : 0)),
           minWidth: 0 } : undefined}
-        aria-busy={loading || refreshing} aria-rowcount={virtualEnabled ? pageRows.length + 1 : undefined}
+        aria-busy={loading || refreshing} aria-rowcount={virtualEnabled ? pageRows.length + 1 + (footer ? 1 : 0) : undefined}
         aria-describedby={hintId}>
         {caption && <caption id={captionId}>{caption}</caption>}
         {fixedLayout && <colgroup>
@@ -180,7 +181,31 @@ export function TableGrid({
           {virtualEnabled && bottomSpacer > 0 && <tr aria-hidden="true" className="dt-virtual-spacer">
             <td colSpan={Math.max(colSpan, 1)} style={{ height: bottomSpacer }} /></tr>}
         </tbody>
+        {footer && <TotalsFooter {...{ footer, visibleColumns, selectable, hasActions, fixedLayout,
+          pinClass, pinStyle, pinActions, activeLocale, className: classNames.footer }} />}
       </table>
     </div>
   );
+}
+
+/** One row of totals, sticky at the bottom; columns line up with the body, pinned ones included. */
+function TotalsFooter({ footer, visibleColumns, selectable, hasActions, fixedLayout, pinClass, pinStyle,
+  pinActions, activeLocale, className }) {
+  const { values, label } = footer;
+  const isTotal = (column) => Boolean(column.total) || Object.hasOwn(values, column.field);
+  const labelIndex = visibleColumns.findIndex((column) => !isTotal(column));
+  return <tfoot className={joinClasses('dt-footer', className)}
+    aria-label={labelIndex === -1 && typeof label === 'string' ? label : undefined}>
+    <tr>
+      {selectable && <td className={fixedLayout ? 'dt-pinned-left' : undefined}
+        style={fixedLayout ? { left: 0 } : undefined} />}
+      {visibleColumns.map((column, index) => <td key={column.field}
+        className={joinClasses(isTotal(column) && 'dt-total', pinClass(column))} style={pinStyle(column)}>
+        {isTotal(column) ? formatTotal(values[column.field], column, activeLocale)
+          : index === labelIndex ? label : null}
+      </td>)}
+      {hasActions && <td className={pinActions ? 'dt-pinned-right' : undefined}
+        style={pinActions ? { right: 0 } : undefined} />}
+    </tr>
+  </tfoot>;
 }

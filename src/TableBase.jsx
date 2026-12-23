@@ -17,6 +17,7 @@ import { PrintFrame } from './PrintFrame.jsx';
 import { joinClasses } from './classNames.js';
 import { useCsvExport } from './useCsvExport.js';
 import { useVirtualRows } from './useVirtualRows.js';
+import { columnTotals, hasTotals } from './totals.js';
 import { useRemoteRows } from './useRemoteRows.js';
 import { TableToolbar } from './TableToolbar.jsx';
 import { TableGrid } from './TableGrid.jsx';
@@ -36,6 +37,7 @@ export function DataTable({
   virtualization = false,
   manualSorting: manualSortingProp = false, manualFiltering: manualFilteringProp = false,
   manualPagination: manualPaginationProp = false, rowCount: rowCountProp, loadRows, refreshKey,
+  totals: serverTotals, totalLabel,
   selectable = false, selectedRowIds: controlledSelected, onSelectionChange,
   defaultImageView = 'thumbnail', imageView: controlledImageView,
   onImageViewChange, allowImageViewChange = false,
@@ -188,6 +190,25 @@ export function DataTable({
   const pageIndex = Math.max(0, Math.min(Number(pagination.pageIndex) || 0, maxPage));
   const pageRows = showPagination && !manualPagination
     ? paginateRows(processedRows, pageIndex, pageSize) : processedRows;
+  // Totals cover every filtered row. With one page from a server only its totals are true.
+  const showTotals = layout === 'table' && !loading && pageRows.length > 0
+    && hasTotals(visibleColumns, serverTotals);
+  const totalsByField = useMemo(() => showTotals ? columnTotals(processedRows, visibleColumns,
+    { serverTotals, localAllowed: !manualPagination }) : null,
+  [showTotals, processedRows, visibleColumns, serverTotals, manualPagination]);
+  const missingServerTotals = showTotals && manualPagination && visibleColumns.some((column) =>
+    column.total && !(serverTotals && Object.hasOwn(serverTotals, column.field)));
+  const warnedTotals = useRef(false);
+  useEffect(() => {
+    if (!missingServerTotals || warnedTotals.current) return;
+    warnedTotals.current = true;
+    console.warn('data_table_lib: with manualPagination or remote data the table only has one page. '
+      + 'Pass the totals from your API in the `totals` prop; until then the footer stays empty.');
+  }, [missingServerTotals]);
+  const footer = totalsByField && {
+    values: totalsByField,
+    label: typeof totalLabel === 'function' ? totalLabel(total) : totalLabel ?? words.totalLabel(total)
+  };
   const { virtualEnabled, virtualHeight, renderedRows, topSpacer, bottomSpacer, measureElement,
     scrollToRow } =
     useVirtualRows({ virtualization, layout, pageRows, getRowId, scrollRef,
@@ -400,7 +421,7 @@ export function DataTable({
         editable, saveMode, drafts, saving, validation, saveErrors,
         fileVersions, updateEdit, setValue, photoUploads, saveRow, clearDraft, onSave, onCancel,
         saveLabel, cancelLabel, actionItems, legacyEditActions,
-        refreshing, scrollToRow,
+        refreshing, scrollToRow, footer, activeLocale,
         cellNavigation: cellNavigation ?? editable
       }} />}
       {showPagination && <TablePagination className={classNames.pagination} {...{ words, total, pageIndex, pageSize, maxPage, loading,
