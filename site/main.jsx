@@ -98,8 +98,8 @@ const demos = [
   { id: 'router', label: 'Router', title: 'La vista vive en la URL',
     description: 'Búsqueda, filtros y orden en la dirección, con React Router, Next u otro router.',
     Component: RouterExample, code: routerSource, file: 'RouterExample.jsx' },
-  { id: 'orders', label: 'Pedidos', title: 'Totales y detalle de cada pedido',
-    description: 'Un pie que suma todo lo filtrado y filas que se abren para ver los productos.',
+  { id: 'orders', label: 'Pedidos', title: 'Filtros, totales y detalle de cada pedido',
+    description: 'Filtros por importe, fecha y estado, un pie que suma todo lo filtrado y filas que se abren para ver los productos.',
     Component: OrdersExample, code: ordersSource, file: 'OrdersExample.jsx' }
 ];
 

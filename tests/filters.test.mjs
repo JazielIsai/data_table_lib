@@ -127,24 +127,24 @@ test('range inputs filter and report numbers; clearing removes the key', () => {
 test('date range and options filter together', () => {
   render(h(Table, { columns: orderColumns, rows: orderRows }));
   fireEvent.change(screen.getByLabelText('Filtrar Fecha: Desde'), { target: { value: '2026-12-01' } });
-  fireEvent.click(screen.getByLabelText('Filtrar Estado'));
+  fireEvent.click(screen.getByLabelText(/^Filtrar Estado:/));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Pagado' }));
   assert.deepEqual(ids(), ['1']);
-  assert.match(screen.getByLabelText('Filtrar Estado').textContent, /Pagado/);
+  assert.match(screen.getByLabelText(/^Filtrar Estado:/).textContent, /Pagado/);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Pendiente' }));
-  assert.match(screen.getByLabelText('Filtrar Estado').textContent, /2 seleccionadas/);
+  assert.match(screen.getByLabelText(/^Filtrar Estado:/).textContent, /2 seleccionadas/);
   assert.deepEqual(ids(), ['1', '2']);
 });
 
 test('options come from declared options, booleans or distinct values', () => {
   render(h(Table, { columns: [...orderColumns, { field: 'n', headerName: 'N', filter: 'options' }],
     rows: orderRows.map((row, index) => ({ ...row, n: [5, '5', null][index] })) }));
-  const labels = (name) => [...screen.getByLabelText(`Filtrar ${name}`).closest('details')
+  const labels = (name) => [...screen.getByLabelText(new RegExp(`^Filtrar ${name}:`)).closest('details')
     .querySelectorAll('label')].map((label) => label.textContent);
   assert.deepEqual(labels('Cobrado'), ['Sí', 'No']);
   assert.deepEqual(labels('Estado'), ['Pagado', 'Pendiente']);
   assert.deepEqual(labels('N'), ['5']);
-  fireEvent.click(within(screen.getByLabelText('Filtrar Cobrado').closest('details'))
+  fireEvent.click(within(screen.getByLabelText(/^Filtrar Cobrado:/).closest('details'))
     .getByRole('checkbox', { name: 'No' }));
   assert.deepEqual(ids(), ['2']);
 });
@@ -165,7 +165,7 @@ test('read-only filters disable the typed controls in table and gallery', () => 
     rows: orderRows, filters: { amount: { min: 1 } } };
   render(h(Table, props));
   assert.ok(screen.getByLabelText('Filtrar Importe: Mín.').disabled);
-  assert.ok(screen.getByLabelText('Filtrar Estado').closest('details').querySelector('input').matches(':disabled'));
+  assert.ok(screen.getByLabelText(/^Filtrar Estado:/).closest('details').querySelector('input').matches(':disabled'));
   cleanup();
   render(h(Table, { ...props, defaultLayout: 'gallery' }));
   assert.ok(screen.getByLabelText('Filtrar Importe: Mín.').disabled);
@@ -183,7 +183,7 @@ test('remote tables wait while typing a number range but not for options', async
   assert.equal(calls.length, 1);
   await waitFor(() => assert.deepEqual(calls.at(-1), { amount: { min: 10 } }));
   assert.equal(calls.length, 2);
-  fireEvent.click(screen.getByLabelText('Filtrar Estado'));
+  fireEvent.click(screen.getByLabelText(/^Filtrar Estado:/));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Pendiente' }));
   await new Promise((resolve) => setTimeout(resolve, 50));
   assert.equal(calls.length, 3);

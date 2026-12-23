@@ -41,7 +41,10 @@ function OptionsFilter({ value, options, onChange, label, header, disabled, word
       close();
       details.current?.querySelector('summary')?.focus();
     };
-    const onPointer = (event) => { if (!details.current?.contains(event.target)) close(); };
+    // The clear button sits beside the list: closing first would move it from under the pointer.
+    const onPointer = (event) => {
+      if (!details.current?.parentElement?.contains(event.target)) close();
+    };
     document.addEventListener('keydown', onKey);
     document.addEventListener('mousedown', onPointer);
     return () => {
@@ -63,7 +66,7 @@ function OptionsFilter({ value, options, onChange, label, header, disabled, word
 
   return <details className="dt-filter-options" ref={details}
     onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary className="dt-control" aria-label={label}
+    <summary className="dt-control" aria-label={`${label}: ${summary}`}
       onClick={(event) => {
         // JSDOM and some engines do not toggle <details> on their own.
         event.preventDefault();

@@ -172,7 +172,7 @@ test('query: typing a number range waits; choosing an option does not', async ()
   await sleep(100);
   assert.equal(seen.length, 1);
   await waitFor(() => assert.deepEqual(seen.at(-1), { id: { min: 5 } }), { timeout: 1500 });
-  fireEvent.click(screen.getByLabelText('Filtrar Tipo'));
+  fireEvent.click(screen.getByLabelText(/^Filtrar Tipo:/));
   fireEvent.click(screen.getByRole('checkbox', { name: 'A' }));
   await sleep(50);
   assert.deepEqual(seen.at(-1), { id: { min: 5 }, kind: ['a'] });
