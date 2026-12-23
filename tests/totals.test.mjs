@@ -137,3 +137,59 @@ test('save mode totals use saved rows, not drafts', () => {
   fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '9' } });
   assert.equal(document.querySelector('tfoot td.dt-total').textContent, '1');
 });
+
+// ---- Exports ----
+
+test('Excel adds a bold totals row with numbers, label in the first column without a total', async () => {
+  const { toXlsx, fromXlsx } = await import('../src/xlsx.js');
+  const blob = toXlsx([{ n: 'a', v: 2, t: 'x' }, { n: 'b', v: 3, t: 'y' }],
+    [{ field: 'n' }, { field: 'v', total: 'sum' }, { field: 't', total: () => 'dos' }],
+    { totalsRow: { v: 5, t: 'dos' }, totalLabel: 'Total · 2 filas' });
+  const rows = await fromXlsx(blob);
+  assert.deepEqual(rows[3], ['Total · 2 filas', 5, 'dos']);
+  const sheet = await blob.text();
+  assert.match(sheet, /<c r="A4" t="inlineStr" s="1">/);
+  assert.match(sheet, /<c r="B4" s="1"><v>5<\/v><\/c>/);
+  const plain = await fromXlsx(toXlsx([{ n: 'a' }], [{ field: 'n' }]));
+  assert.equal(plain.length, 2, 'no totals row unless asked');
+});
+
+test('onExport receives the totals of the exported rows, not the server ones', async () => {
+  let seen;
+  const rows = Array.from({ length: 8 }, (_, index) => ({ id: index + 1, a: 1 }));
+  render(h(Table, { rows, totals: { a: 999, b: 'srv' }, pagination: { pageIndex: 0, pageSize: 5 },
+    columns: [{ field: 'n' }, { field: 'a', total: 'sum' }, { field: 'b' }],
+    csvExport: { formats: ['xlsx'], scope: 'page', onExport: (exported, context) => { seen = context.totals; } } }));
+  fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }));
+  await waitFor(() => assert.ok(seen));
+  assert.deepEqual(seen, { a: 5 }, 'server-only totals only go with the filtered rows');
+});
+
+test('server-only totals go out with the filtered rows', async () => {
+  let seen;
+  render(h(Table, { rows: [{ id: 1, a: 1 }, { id: 2, a: 2 }], totals: { b: 'srv' },
+    columns: [{ field: 'a', total: 'sum' }, { field: 'b' }],
+    csvExport: { formats: ['xlsx'], onExport: (exported, context) => { seen = context.totals; } } }));
+  fireEvent.click(screen.getByRole('button', { name: 'Exportar Excel' }));
+  await waitFor(() => assert.ok(seen));
+  assert.deepEqual(seen, { a: 3, b: 'srv' });
+});
+
+test('rows that onExport returns are the ones totalled', async () => {
+  const blobs = [];
+  const original = URL.createObjectURL;
+  URL.createObjectURL = (blob) => { blobs.push(blob); return 'blob:x'; };
+  try {
+    render(h(Table, { rows: [{ id: 1, a: 1 }, { id: 2, a: 2 }], columns: [{ field: 'a', total: 'sum' }],
+      csvExport: { formats: ['print'], onExport: () => [{ id: 9, a: 40 }] } }));
+    fireEvent.click(screen.getByRole('button', { name: /Imprimir/ }));
+    const frame = await waitFor(() => {
+      const element = document.querySelector('iframe.dt-print-frame');
+      assert.ok(element?.contentDocument.querySelector('tfoot'));
+      return element;
+    });
+    assert.match(frame.contentDocument.querySelector('tfoot').textContent, /40/);
+  } finally {
+    URL.createObjectURL = original;
+  }
+});

@@ -308,8 +308,19 @@ export function DataTable({
         rowId: getRowId === defaultId ? target?.id : id });
     }
   };
+  const footerLabel = (count) => typeof totalLabel === 'function' ? totalLabel(count)
+    : totalLabel ?? words.totalLabel(count);
+  // Exported totals add up the rows that go out; server-only totals go with the filtered rows.
+  const exportTotals = (exportColumns, scope) => {
+    if (!hasTotals(exportColumns, serverTotals)) return undefined;
+    const serverOnly = scope === 'filtered' && serverTotals ? Object.fromEntries(Object.entries(serverTotals)
+      .filter(([field]) => !columnByField.get(field)?.total)) : undefined;
+    return { of: (list) => columnTotals(list, exportColumns, { serverTotals: serverOnly, localAllowed: true }),
+      label: footerLabel, plainLabel: words.totalLabel };
+  };
   const exportCsv = (format) => {
     const scope = csvExport.scope ?? 'filtered';
+    const exportColumns = visibleColumns.filter((column) => column.type !== 'button');
     runExport({
       format,
       scope,
@@ -318,7 +329,8 @@ export function DataTable({
         : scope === 'page' ? pageRows
         // Remote tables only hold one page; export asks for every filtered row.
         : remote.enabled && !csvExport.onExport ? remote.fetchAll : processedRows,
-      columns: visibleColumns.filter((column) => column.type !== 'button'),
+      columns: exportColumns,
+      totals: exportTotals(exportColumns, scope),
       context: { selectedIds: selected, search, filters, sort,
         pagination: { pageIndex, pageSize }, rowCount: total }
     });

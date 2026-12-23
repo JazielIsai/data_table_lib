@@ -101,3 +101,17 @@ test('onExport can return the rows to print', async () => {
   assert.equal(doc.querySelectorAll('tbody tr').length, 1);
   assert.equal(doc.querySelector('tbody td').textContent, 'Del servidor');
 });
+
+test('printing ends with the totals of the printed rows, formatted; CSV has none', async () => {
+  const columns = [{ field: 'name', headerName: 'Nombre' },
+    { field: 'amount', headerName: 'Importe', total: 'sum', formatTotal: (value) => `$${value}` }];
+  const rows = [{ id: 1, name: 'A', amount: 10 }, { id: 2, name: 'B', amount: 20 }, { id: 3, name: 'C', amount: 40 }];
+  const { doc } = await printFrom({ columns, rows, selectable: true, selectedRowIds: [1, 3],
+    onSelectionChange: () => {}, csvExport: { formats: ['csv', 'print'], scope: 'selected' } });
+  const foot = doc.querySelector('tfoot tr.dt-print-total');
+  assert.deepEqual([...foot.children].map((cell) => cell.textContent), ['Total · 2 filas', '$50']);
+  assert.ok(foot.children[1].classList.contains('dt-print-number'));
+  assert.match(doc.querySelector('style').textContent, /\.dt-print-total td \{[^}]*font-weight: 600/);
+  const { toCsv } = await import('../src/csv.js');
+  assert.doesNotMatch(toCsv(rows, columns), /Total/);
+});

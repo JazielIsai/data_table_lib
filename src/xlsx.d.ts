@@ -5,7 +5,13 @@ import type { TableColumn, TableRow } from './index';
  * booleans, Date values and date columns keep their type; everything else is text.
  */
 export function toXlsx<Row extends TableRow>(rows: Row[], columns: TableColumn<Row>[],
-  options?: { sheetName?: string }): Blob;
+  options?: {
+    sheetName?: string;
+    /** A bold last row of totals by field: numbers stay numbers, anything else is text. */
+    totalsRow?: Record<string, unknown>;
+    /** Goes in the first column without a total. */
+    totalLabel?: string;
+  }): Blob;
 
 /**
  * Reads the first sheet of an .xlsx file: text, numbers, booleans and Date values for cells

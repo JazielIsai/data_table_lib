@@ -71,16 +71,30 @@ const displayLength = (cell) => {
   return Math.max(...String(cell.value).split('\n').map((line) => line.length));
 };
 
-function sheetXml(rows, columns) {
+/** The bold last row: totals as numbers or text, the label in the first column without one. */
+function totalsCells(columns, totalsRow, totalLabel) {
+  const isTotal = (column) => Boolean(column.total) || Object.hasOwn(totalsRow, column.field);
+  const labelIndex = columns.findIndex((column) => !isTotal(column));
+  return columns.map((column, index) => {
+    if (!isTotal(column)) return index === labelIndex && totalLabel ? { type: 's', value: String(totalLabel) } : null;
+    const value = totalsRow[column.field];
+    if (typeof value === 'number' && Number.isFinite(value)) return { type: 'n', value };
+    return value == null ? null : { type: 's', value: String(value) };
+  });
+}
+
+function sheetXml(rows, columns, { totalsRow, totalLabel } = {}) {
   const widths = columns.map(() => 8);
   const lines = [];
   const header = columns.map((column) => ({ type: 's', value: String(column.headerName ?? column.field) }));
   const allRows = [header, ...rows.map((row) => columns.map((column) => xlsxCell(row?.[column.field], column)))];
+  if (totalsRow) allRows.push(totalsCells(columns, totalsRow, totalLabel));
+  const boldRows = new Set([0, totalsRow ? allRows.length - 1 : -1]);
   allRows.forEach((cells, rowIndex) => {
     const xml = cells.map((cell, columnIndex) => {
       if (!cell) return '';
       widths[columnIndex] = Math.max(widths[columnIndex], Math.min(60, displayLength(cell) + 2));
-      return cellXml(cell, `${columnName(columnIndex)}${rowIndex + 1}`, rowIndex === 0 ? STYLE.header : undefined);
+      return cellXml(cell, `${columnName(columnIndex)}${rowIndex + 1}`, boldRows.has(rowIndex) ? STYLE.header : undefined);
     }).join('');
     lines.push(`<row r="${rowIndex + 1}">${xml}</row>`);
   });
@@ -94,7 +108,7 @@ function sheetXml(rows, columns) {
 
 const safeSheetName = (name) => (String(name ?? '').replace(/[[\]:*?/\\]/g, ' ').trim() || 'Datos').slice(0, 31);
 
-function parts(rows, columns, sheetName) {
+function parts(rows, columns, sheetName, totals) {
   const main = 'http://schemas.openxmlformats.org';
   return {
     '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -129,7 +143,7 @@ function parts(rows, columns, sheetName) {
       + '<xf numFmtId="22" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>'
       + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
       + '</styleSheet>',
-    'xl/worksheets/sheet1.xml': sheetXml(rows, columns)
+    'xl/worksheets/sheet1.xml': sheetXml(rows, columns, totals)
   };
 }
 
@@ -205,8 +219,8 @@ export const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsh
  * An Excel file with one sheet: a bold, frozen header row and one row per item. Numbers,
  * booleans, Date values and date columns keep their type; everything else is text.
  */
-export function toXlsx(rows, columns, { sheetName = 'Datos' } = {}) {
-  return new Blob(zipStore(parts(rows ?? [], columns ?? [], sheetName)), { type: XLSX_TYPE });
+export function toXlsx(rows, columns, { sheetName = 'Datos', totalsRow, totalLabel } = {}) {
+  return new Blob(zipStore(parts(rows ?? [], columns ?? [], sheetName, { totalsRow, totalLabel })), { type: XLSX_TYPE });
 }
 
 // ---- Reading ----
