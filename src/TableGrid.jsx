@@ -1,4 +1,6 @@
 import { Fragment } from 'react';
+import { FilterControl } from './FilterControl.jsx';
+import { filterKind } from './filterValues.js';
 import { joinClasses, slotClass } from './classNames.js';
 import { ActionIcon } from './ActionIcon.jsx';
 import { ActionButton, SelectionHeader, cellContent } from './cells.jsx';
@@ -13,6 +15,7 @@ export function TableGrid({
   caption, colSpan, pageIds, selectedPageCount, togglePage, selected, selectedSet, changeSelection,
   words, sortable, sort, changeSort, resizableColumns, startResize, changeColumnWidth,
   pinClass, pinStyle, pinActions, actionsHeader, filters, changeFilter,
+  filterOptions = {}, filterReadOnly = false,
   loadingMessage, emptyMessage, getRowId, imageView, openImage, errorPrefix,
   editable, saveMode, drafts, saving, validation, saveErrors, fileVersions, updateEdit, setValue, photoUploads,
   saveRow, clearDraft, onSave, onCancel, saveLabel, cancelLabel, actionItems, legacyEditActions,
@@ -89,13 +92,18 @@ export function TableGrid({
             {hasActions && <th scope="col" className={pinActions ? 'dt-pinned-right' : undefined}
               style={pinActions ? { right: 0 } : undefined}>{actionsHeader}</th>}
           </tr>
-          {visibleColumns.some((column) => column.filterable) && <tr className="dt-filter-row">
+          {visibleColumns.some((column) => filterKind(column) !== null) && <tr className="dt-filter-row">
             {selectable && <th role="presentation" className={fixedLayout ? 'dt-pinned-left' : undefined}
               style={fixedLayout ? { left: 0 } : undefined} />}
             {toggleCell(null, 'th', { role: 'presentation' })}
             {visibleColumns.map((column) => <th role="presentation" key={column.field}
               className={pinClass(column)} style={pinStyle(column)}>
-              {column.filterable && <input className="dt-control" type="search"
+              {filterKind(column) !== null && filterKind(column) !== 'text' && <FilterControl
+                kind={filterKind(column)} header={column.headerName ?? column.field}
+                value={filters[column.field]} options={filterOptions[column.field]}
+                disabled={filterReadOnly} words={words}
+                onChange={(value) => changeFilter(column.field, value)} />}
+              {filterKind(column) === 'text' && <input className="dt-control" type="search"
                 aria-label={words.filter(column.headerName ?? column.field)}
                 value={filters[column.field] ?? ''} placeholder={words.filterPlaceholder}
                 onChange={(event) => changeFilter(column.field, event.target.value)} />}

@@ -88,3 +88,25 @@ export function isStorableFilter(value) {
   if (Array.isArray(value)) return value.every(isPrimitive);
   return isPlainObject(value);
 }
+
+/**
+ * The choices of an 'options' filter: the column's options, Yes / No for checkbox and switch
+ * columns, or else each distinct value of the rows once, sorted.
+ */
+export function filterOptions(column, rows, words, locale) {
+  if (Array.isArray(column.options) && column.options.length) return column.options;
+  if (column.type === 'checkbox' || column.type === 'switch') {
+    return [{ value: true, label: words.yes }, { value: false, label: words.no }];
+  }
+  const seen = new Map();
+  for (const row of rows ?? []) {
+    const cell = row?.[column.field];
+    for (const value of Array.isArray(cell) ? cell : [cell]) {
+      if (value === null || value === undefined || value === '' || !isPrimitive(value)) continue;
+      if (!seen.has(String(value))) seen.set(String(value), value);
+    }
+  }
+  const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
+  return [...seen.values()].sort((a, b) => collator.compare(String(a), String(b)))
+    .map((value) => ({ value, label: String(value) }));
+}

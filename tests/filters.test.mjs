@@ -80,3 +80,94 @@ test('normalizeView drops filters whose shape no longer fits the column', () => 
   assert.deepEqual(normalizeView({ filters: { amount: { min: 1 }, status: [true] } }, columns).filters,
     { amount: { min: 1 }, status: [true] });
 });
+
+// Controls, rendered from the built library.
+import React from 'react';
+import { JSDOM } from 'jsdom';
+import { afterEach } from 'node:test';
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/' });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });
+globalThis.HTMLElement = dom.window.HTMLElement;
+globalThis.Node = dom.window.Node;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+const { render, screen, fireEvent, waitFor, within, cleanup } = await import('@testing-library/react');
+const { Table } = await import('../dist/index.js');
+afterEach(cleanup);
+const h = React.createElement;
+
+const orderRows = [
+  { id: 1, amount: 120, date: '2026-12-02', status: 'Pagado', paid: true, photo: '/1.jpg' },
+  { id: 2, amount: 80, date: '2026-12-10', status: 'Pendiente', paid: false, photo: '/2.jpg' },
+  { id: 3, amount: 300, date: '2026-11-30', status: 'Pagado', paid: true, photo: '/3.jpg' }
+];
+const orderColumns = [
+  { field: 'id', headerName: 'ID' },
+  { field: 'amount', headerName: 'Importe', filter: 'range' },
+  { field: 'date', headerName: 'Fecha', filter: 'dateRange' },
+  { field: 'status', headerName: 'Estado', filter: 'options' },
+  { field: 'paid', headerName: 'Cobrado', type: 'checkbox', filter: 'options' }
+];
+const ids = () => [...document.querySelectorAll('tbody tr')].map((row) => row.cells[0].textContent);
+
+test('range inputs filter and report numbers; clearing removes the key', () => {
+  const changes = [];
+  render(h(Table, { columns: orderColumns, rows: orderRows, onFiltersChange: (next) => changes.push(next) }));
+  fireEvent.change(screen.getByLabelText('Filtrar Importe: Mín.'), { target: { value: '100' } });
+  assert.deepEqual(ids(), ['1', '3']);
+  assert.deepEqual(changes.at(-1), { amount: { min: 100 } });
+  fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtro de Importe' }));
+  assert.deepEqual(ids(), ['1', '2', '3']);
+  assert.deepEqual(changes.at(-1), {});
+  assert.equal(screen.queryByRole('button', { name: 'Limpiar filtro de Importe' }), null);
+});
+
+test('date range and options filter together', () => {
+  render(h(Table, { columns: orderColumns, rows: orderRows }));
+  fireEvent.change(screen.getByLabelText('Filtrar Fecha: Desde'), { target: { value: '2026-12-01' } });
+  fireEvent.click(screen.getByLabelText('Filtrar Estado'));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Pagado' }));
+  assert.deepEqual(ids(), ['1']);
+  assert.match(screen.getByLabelText('Filtrar Estado').textContent, /Pagado/);
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Pendiente' }));
+  assert.match(screen.getByLabelText('Filtrar Estado').textContent, /2 seleccionadas/);
+  assert.deepEqual(ids(), ['1', '2']);
+});
+
+test('options come from declared options, booleans or distinct values', () => {
+  render(h(Table, { columns: [...orderColumns, { field: 'n', headerName: 'N', filter: 'options' }],
+    rows: orderRows.map((row, index) => ({ ...row, n: [5, '5', null][index] })) }));
+  const labels = (name) => [...screen.getByLabelText(`Filtrar ${name}`).closest('details')
+    .querySelectorAll('label')].map((label) => label.textContent);
+  assert.deepEqual(labels('Cobrado'), ['Sí', 'No']);
+  assert.deepEqual(labels('Estado'), ['Pagado', 'Pendiente']);
+  assert.deepEqual(labels('N'), ['5']);
+  fireEvent.click(within(screen.getByLabelText('Filtrar Cobrado').closest('details'))
+    .getByRole('checkbox', { name: 'No' }));
+  assert.deepEqual(ids(), ['2']);
+});
+
+test('text filters keep their markup and value', () => {
+  const changes = [];
+  render(h(Table, { columns: [{ field: 'status', headerName: 'Estado', filterable: true }], rows: orderRows,
+    onFiltersChange: (next) => changes.push(next) }));
+  const input = screen.getByLabelText('Filtrar Estado');
+  assert.equal(input.type, 'search');
+  fireEvent.change(input, { target: { value: 'pa' } });
+  fireEvent.change(input, { target: { value: '' } });
+  assert.deepEqual(changes.at(-1), { status: '' });
+});
+
+test('read-only filters disable the typed controls in table and gallery', () => {
+  const props = { columns: [...orderColumns, { field: 'photo', headerName: 'Foto', type: 'image' }],
+    rows: orderRows, filters: { amount: { min: 1 } } };
+  render(h(Table, props));
+  assert.ok(screen.getByLabelText('Filtrar Importe: Mín.').disabled);
+  assert.ok(screen.getByLabelText('Filtrar Estado').closest('details').querySelector('input').matches(':disabled'));
+  cleanup();
+  render(h(Table, { ...props, defaultLayout: 'gallery' }));
+  assert.ok(screen.getByLabelText('Filtrar Importe: Mín.').disabled);
+  assert.ok(screen.getByLabelText('Filtrar Fecha: Desde').disabled);
+});

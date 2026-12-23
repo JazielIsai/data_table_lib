@@ -164,6 +164,13 @@ export interface TableLabels {
   search?: string;
   filter?: (header: string) => string;
   filterPlaceholder?: string;
+  filterMin?: string;
+  filterMax?: string;
+  filterFrom?: string;
+  filterTo?: string;
+  filterAll?: string;
+  filterSelected?: (count: number) => string;
+  clearFilter?: (header: string) => string;
   selectPage?: string;
   selectRow?: (id: string | number) => string;
   rowsPerPage?: string;
