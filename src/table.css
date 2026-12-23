@@ -206,7 +206,7 @@
 .dt-sort:hover { color: var(--dt-text); }
 .dt-sort:focus-visible { outline: 3px solid var(--dt-focus); outline-offset: 3px; border-radius: 2px; }
 .dt-sort-icon { color: var(--dt-secondary); font-size: 15px; }
-.dt-filter-row th { padding-top: 0; }
+.dt-filter-row th { padding-top: 0; vertical-align: top; }
 .dt-filter-row .dt-control { min-width: 7rem; font-size: 13px; }
 .dt-filter { display: flex; align-items: flex-start; gap: 4px; }
 .dt-filter-range { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto; min-width: 0; }
