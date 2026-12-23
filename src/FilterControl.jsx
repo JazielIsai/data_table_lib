@@ -36,27 +36,32 @@ function OptionsFilter({ value, options, onChange, label, header, disabled, word
   useEffect(() => {
     if (!open) return undefined;
     const close = () => { if (details.current) details.current.open = false; setOpen(false); };
+    // The clear button sits beside the list, so the whole filter counts as inside.
+    const inside = (node) => Boolean(node && details.current?.parentElement?.contains(node));
     const onKey = (event) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || !inside(document.activeElement)) return;
+      event.stopPropagation();
       close();
       details.current?.querySelector('summary')?.focus();
     };
-    // The clear button sits beside the list: closing first would move it from under the pointer.
-    const onPointer = (event) => {
-      if (!details.current?.parentElement?.contains(event.target)) close();
-    };
+    // Closing on press would move the clear button from under the pointer.
+    const onOutside = (event) => { if (!inside(event.target)) close(); };
     document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('focusin', onOutside);
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('focusin', onOutside);
     };
   }, [open]);
 
+  const only = chosen.length === 1
+    ? options.find((option) => String(option.value) === String(chosen[0])) : undefined;
   const summary = chosen.length === 0 ? words.filterAll
-    : chosen.length === 1
-      ? (options.find((option) => String(option.value) === String(chosen[0]))?.label ?? String(chosen[0]))
-      : words.filterSelected(chosen.length);
+    : chosen.length === 1 ? (only?.label ?? String(chosen[0])) : words.filterSelected(chosen.length);
+  // A JSX label shows as is, but the accessible name needs text.
+  const summaryText = ['string', 'number'].includes(typeof summary) ? summary : String(chosen[0]);
   const toggle = (option) => {
     const key = String(option.value);
     const next = chosenKeys.has(key)
@@ -66,7 +71,7 @@ function OptionsFilter({ value, options, onChange, label, header, disabled, word
 
   return <details className="dt-filter-options" ref={details}
     onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary className="dt-control" aria-label={`${label}: ${summary}`}
+    <summary className="dt-control" aria-label={`${label}: ${summaryText}`}
       onClick={(event) => {
         // JSDOM and some engines do not toggle <details> on their own.
         event.preventDefault();

@@ -189,3 +189,54 @@ test('remote tables wait while typing a number range but not for options', async
   assert.equal(calls.length, 3);
   assert.deepEqual(calls.at(-1), { amount: { min: 10 }, status: ['Pendiente'] });
 });
+
+// Final review fixes.
+test('with remote rows the options list keeps values seen before and the ones chosen', async () => {
+  const statusOnly = [{ field: 'id', headerName: 'ID' }, { field: 'status', headerName: 'Estado', filter: 'options' }];
+  render(h(Table, { columns: statusOnly, loadRows: async ({ filters }) => {
+    const rows = orderRows.filter((row) => !filters.status || filters.status.includes(row.status));
+    return { rows, total: rows.length };
+  } }));
+  await waitFor(() => assert.deepEqual(ids(), ['1', '2', '3']));
+  fireEvent.click(screen.getByLabelText(/^Filtrar Estado:/));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Pagado' }));
+  await waitFor(() => assert.deepEqual(ids(), ['1', '3']));
+  assert.ok(screen.getByRole('checkbox', { name: 'Pendiente' }));
+});
+
+test('options are not rebuilt when the table re-renders with the same rows', () => {
+  let reads = 0;
+  const rows = orderRows.map((row) => {
+    const copy = { ...row };
+    delete copy.status;
+    Object.defineProperty(copy, 'status', { enumerable: true, get: () => { reads += 1; return row.status; } });
+    return copy;
+  });
+  const hiddenStatus = [{ field: 'id', headerName: 'ID' },
+    { field: 'status', headerName: 'Estado', filter: 'options', hidden: true }];
+  const view = render(h(Table, { columns: hiddenStatus, rows }));
+  const before = reads;
+  view.rerender(h(Table, { columns: hiddenStatus, rows }));
+  assert.equal(reads, before);
+});
+
+test('Escape only closes the list when focus is in the filter', () => {
+  render(h('div', null, h('button', null, 'Fuera'), h(Table, { columns: orderColumns, rows: orderRows })));
+  const summary = screen.getByLabelText(/^Filtrar Estado:/);
+  fireEvent.click(summary);
+  const outside = screen.getByRole('button', { name: 'Fuera' });
+  outside.focus();
+  fireEvent.keyDown(outside, { key: 'Escape' });
+  assert.ok(document.activeElement === outside, 'focus stays where it was');
+  summary.focus();
+  fireEvent.keyDown(summary, { key: 'Escape' });
+  assert.equal(summary.closest('details').open, false);
+});
+
+test('a JSX option label does not leak into the accessible name', () => {
+  render(h(Table, { columns: [{ field: 'status', headerName: 'Estado', filter: 'options',
+    options: [{ value: 'Pagado', label: h('b', null, 'Pagado') }] }], rows: orderRows,
+    filters: { status: ['Pagado'] }, onFiltersChange: () => {} }));
+  const name = screen.getByLabelText(/^Filtrar Estado:/).getAttribute('aria-label');
+  assert.equal(name, 'Filtrar Estado: Pagado');
+});

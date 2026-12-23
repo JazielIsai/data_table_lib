@@ -91,14 +91,15 @@ export function isStorableFilter(value) {
 
 /**
  * The choices of an 'options' filter: the column's options, Yes / No for checkbox and switch
- * columns, or else each distinct value of the rows once, sorted.
+ * columns, or else each distinct value of the rows (and of extraValues) once, sorted.
  */
-export function filterOptions(column, rows, words, locale) {
+export function filterOptions(column, rows, words, locale, extraValues = []) {
   if (Array.isArray(column.options) && column.options.length) return column.options;
   if (column.type === 'checkbox' || column.type === 'switch') {
     return [{ value: true, label: words.yes }, { value: false, label: words.no }];
   }
   const seen = new Map();
+  for (const value of extraValues) if (isPrimitive(value) && value !== '') seen.set(String(value), value);
   for (const row of rows ?? []) {
     const cell = row?.[column.field];
     for (const value of Array.isArray(cell) ? cell : [cell]) {

@@ -298,10 +298,19 @@ export function DataTable({
     } else changeFilters({ ...filters, [field]: value });
   };
   // Choices of 'options' filters come from every row received, not only the filtered ones.
+  // A server sends only matching rows, so there the list also keeps what it saw and what is chosen.
+  const seenOptionValues = useRef(new Map());
+  const manualFilters = manualFiltering ? filters : null;
   const optionsByField = useMemo(() => Object.fromEntries(columns
     .filter((column) => filterKind(column) === 'options')
-    .map((column) => [column.field, filterOptions(column, rows, words, activeLocale)])),
-  [columns, rows, words, activeLocale]);
+    .map((column) => {
+      const chosen = Array.isArray(manualFilters?.[column.field]) ? manualFilters[column.field] : [];
+      const extra = manualFilters ? [...(seenOptionValues.current.get(column.field) ?? []), ...chosen] : [];
+      const options = filterOptions(column, rows, { yes: words.yes, no: words.no }, activeLocale, extra);
+      if (manualFilters) seenOptionValues.current.set(column.field, options.map((option) => option.value));
+      return [column.field, options];
+    })),
+  [columns, rows, words.yes, words.no, activeLocale, manualFilters]);
   const filterReadOnly = controlledFilters !== undefined && !onFiltersChange;
   const changeSelection = (ids) => {
     if (controlledSelected === undefined) setLocalSelected(ids);
