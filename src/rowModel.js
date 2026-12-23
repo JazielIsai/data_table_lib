@@ -1,6 +1,5 @@
 import { filterKind, isEmptyFilter, matchesFilter } from './filterValues.js';
 
-
 const display = (value) => value == null ? '' : String(value);
 const cellText = (value, column, row) => column.type === 'image'
   ? display((typeof column.imageAlt === 'function'

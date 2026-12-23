@@ -62,3 +62,21 @@ test('filterRows combines typed filters and ignores empty ones', () => {
     { amount: { min: 100 }, date: { min: '2026-12-01' }, status: [] });
   assert.deepEqual(result, [rows[0]]);
 });
+
+import { encodeView, decodeView, normalizeView } from '../src/viewState.js';
+
+test('typed filters survive a shared link', () => {
+  const filters = { amount: { min: 100, max: 500 }, date: { min: '2026-12-01' }, status: ['Pagado', 'Enviado'] };
+  assert.deepEqual(decodeView(encodeView({ filters })).filters, filters);
+  assert.equal(decodeView(encodeView({ filters: { status: [] } })).filters, undefined);
+});
+
+test('normalizeView drops filters whose shape no longer fits the column', () => {
+  const columns = [amount, date, status, { field: 'name', filterable: true }];
+  const view = normalizeView({ filters: {
+    amount: '100', date: { min: '1/12/2026' }, status: [{}], name: 'ana', gone: 'x'
+  } }, columns);
+  assert.deepEqual(view.filters, { name: 'ana' });
+  assert.deepEqual(normalizeView({ filters: { amount: { min: 1 }, status: [true] } }, columns).filters,
+    { amount: { min: 1 }, status: [true] });
+});

@@ -67,3 +67,24 @@ export function matchesFilter(cellValue, filter, column, row) {
   }
   return display(cellValue).toLocaleLowerCase().includes(display(filter).toLocaleLowerCase());
 }
+
+const isPrimitive = (value) => ['string', 'number', 'boolean'].includes(typeof value);
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const validBounds = (value, check) => isPlainObject(value)
+  && ['min', 'max'].every((key) => value[key] === undefined || check(value[key]));
+
+/** Whether a stored filter value has the shape the column's filter expects. */
+export function isValidFilterValue(kind, value) {
+  if (kind === 'range') return validBounds(value, (bound) => typeof bound === 'number' && Number.isFinite(bound));
+  if (kind === 'dateRange') return validBounds(value, (bound) => typeof bound === 'string' && DAY_ONLY.test(bound));
+  if (kind === 'options') return Array.isArray(value) && value.every(isPrimitive);
+  return typeof value === 'string';
+}
+
+/** A filter value worth keeping in a view: text, a list of plain values or a range object. */
+export function isStorableFilter(value) {
+  if (isEmptyFilter(value)) return false;
+  if (typeof value === 'string') return true;
+  if (Array.isArray(value)) return value.every(isPrimitive);
+  return isPlainObject(value);
+}
