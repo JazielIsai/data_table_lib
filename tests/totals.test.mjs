@@ -202,3 +202,20 @@ test('loadRows: totals in the answer fill the footer; the totals prop still wins
   rerender(h(Table, { columns, loadRows, totals: { a: 1 } }));
   assert.equal(document.querySelector('tfoot td.dt-total').textContent, '1');
 });
+
+test('min and max handle very large columns without overflowing the stack', () => {
+  const rows = Array.from({ length: 200000 }, (_, index) => ({ a: index }));
+  assert.equal(aggregate('max', rows, 'a'), 199999);
+  assert.equal(aggregate('min', rows, 'a'), 0);
+});
+
+test('totals are not recalculated when the table re-renders with the same data', () => {
+  let calls = 0;
+  const rows = [{ id: 1, a: 2 }, { id: 2, a: 3 }];
+  const columns = [{ field: 'n' }, { field: 'a', total: (values) => { calls += 1; return values.length; } }];
+  const { rerender } = render(h(Table, { columns, rows }));
+  const before = calls;
+  rerender(h(Table, { columns, rows }));
+  rerender(h(Table, { columns, rows }));
+  assert.equal(calls, before);
+});

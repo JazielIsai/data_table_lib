@@ -203,9 +203,11 @@ export function DataTable({
   // Totals cover every filtered row. With one page from a server only its totals are true.
   const showTotals = layout === 'table' && !loading && pageRows.length > 0
     && hasTotals(visibleColumns, serverTotals);
-  const totalsByField = useMemo(() => showTotals ? columnTotals(processedRows, visibleColumns,
+  // Every column's total, keyed by field; the footer shows the visible ones. `columns` is stable
+  // between renders, unlike visibleColumns, so scrolling or typing does not add up again.
+  const totalsByField = useMemo(() => showTotals ? columnTotals(processedRows, columns,
     { serverTotals, localAllowed: !manualPagination }) : null,
-  [showTotals, processedRows, visibleColumns, serverTotals, manualPagination]);
+  [showTotals, processedRows, columns, serverTotals, manualPagination]);
   const missingServerTotals = showTotals && manualPagination && visibleColumns.some((column) =>
     column.total && !(serverTotals && Object.hasOwn(serverTotals, column.field)));
   const warnedTotals = useRef(false);

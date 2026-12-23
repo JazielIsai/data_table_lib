@@ -18,8 +18,9 @@ export function aggregate(kind, rows, field) {
   if (!numbers.length) return null;
   if (kind === 'sum') return numbers.reduce((sum, value) => sum + value, 0);
   if (kind === 'avg') return numbers.reduce((sum, value) => sum + value, 0) / numbers.length;
-  if (kind === 'min') return Math.min(...numbers);
-  if (kind === 'max') return Math.max(...numbers);
+  // A loop, not Math.min(...numbers): spreading a huge array overflows the stack.
+  if (kind === 'min') return numbers.reduce((low, value) => value < low ? value : low, Infinity);
+  if (kind === 'max') return numbers.reduce((high, value) => value > high ? value : high, -Infinity);
   return null;
 }
 
