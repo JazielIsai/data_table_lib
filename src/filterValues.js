@@ -110,3 +110,13 @@ export function filterOptions(column, rows, words, locale) {
   return [...seen.values()].sort((a, b) => collator.compare(String(a), String(b)))
     .map((value) => ({ value, label: String(value) }));
 }
+
+/**
+ * What changes while someone types: the search and every number range. Remote tables wait a
+ * moment after it changes before they ask the server; other changes ask right away.
+ */
+export function typingKey(search, filters) {
+  const ranges = Object.entries(filters ?? {}).filter(([, value]) => isNumericRange(value))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return JSON.stringify([search ?? '', ranges]);
+}

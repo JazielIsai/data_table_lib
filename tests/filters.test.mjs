@@ -171,3 +171,21 @@ test('read-only filters disable the typed controls in table and gallery', () => 
   assert.ok(screen.getByLabelText('Filtrar Importe: Mín.').disabled);
   assert.ok(screen.getByLabelText('Filtrar Fecha: Desde').disabled);
 });
+
+test('remote tables wait while typing a number range but not for options', async () => {
+  const calls = [];
+  render(h(Table, { columns: orderColumns,
+    loadRows: async (query) => { calls.push(query.filters); return { rows: orderRows, total: 3 }; } }));
+  await waitFor(() => assert.equal(calls.length, 1));
+  fireEvent.change(await screen.findByLabelText('Filtrar Importe: Mín.'), { target: { value: '1' } });
+  fireEvent.change(screen.getByLabelText('Filtrar Importe: Mín.'), { target: { value: '10' } });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(calls.length, 1);
+  await waitFor(() => assert.deepEqual(calls.at(-1), { amount: { min: 10 } }));
+  assert.equal(calls.length, 2);
+  fireEvent.click(screen.getByLabelText('Filtrar Estado'));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Pendiente' }));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(calls.length, 3);
+  assert.deepEqual(calls.at(-1), { amount: { min: 10 }, status: ['Pendiente'] });
+});

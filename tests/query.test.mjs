@@ -153,3 +153,27 @@ for (const [name, adapter] of Object.entries(adapters)) {
     await waitFor(() => assert.match(document.querySelector('tfoot')?.textContent ?? '', /Equipo de 25/));
   });
 }
+
+test('query: typing a number range waits; choosing an option does not', async () => {
+  const seen = [];
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  const rangeColumns = [{ field: 'name', headerName: 'Nombre' },
+    { field: 'id', headerName: 'ID', filter: 'range' },
+    { field: 'kind', headerName: 'Tipo', filter: 'options', options: [{ value: 'a', label: 'A' }] }];
+  function View() {
+    const table = useQueryRows({ queryKey: ['typed'], queryFn: async (query) => {
+      seen.push(query.filters); return { rows: people.slice(0, 3), total: 3 };
+    } });
+    return h(Table, { columns: rangeColumns, ...table });
+  }
+  render(h(QueryClientProvider, { client }, h(View)));
+  await waitFor(() => assert.equal(seen.length, 1));
+  fireEvent.change(screen.getByLabelText('Filtrar ID: Mín.'), { target: { value: '5' } });
+  await sleep(100);
+  assert.equal(seen.length, 1);
+  await waitFor(() => assert.deepEqual(seen.at(-1), { id: { min: 5 } }), { timeout: 1500 });
+  fireEvent.click(screen.getByLabelText('Filtrar Tipo'));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'A' }));
+  await sleep(50);
+  assert.deepEqual(seen.at(-1), { id: { min: 5 }, kind: ['a'] });
+});
