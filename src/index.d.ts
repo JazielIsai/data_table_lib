@@ -278,6 +278,8 @@ export interface TableRowsResult<Row extends TableRow = TableRow> {
   rows: Row[];
   /** Rows matching the query on every page. Defaults to rows.length. */
   total?: number;
+  /** Totals by field over every matching row; they fill the table's footer. */
+  totals?: Record<string, unknown>;
 }
 /** The view parameter as a router holds it. `onChange(null)` removes it. */
 export interface TableUrlView {

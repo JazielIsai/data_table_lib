@@ -22,7 +22,8 @@ Abre [http://localhost:5173/examples/](http://localhost:5173/examples/). El scri
 | [ThumbnailsExample.jsx](./ThumbnailsExample.jsx) | Copias reducidas de las fotos con `imageLoader`. Usa la cuenta pública de ejemplos de Cloudinary, así que necesita conexión. |
 | [SwrExample.jsx](./SwrExample.jsx) | Datos remotos con la caché de SWR. |
 | [RouterExample.jsx](./RouterExample.jsx) | Búsqueda, filtros y orden en la URL con React Router. |
+| [OrdersExample.jsx](./OrdersExample.jsx) | Pedidos con totales al pie, detalle de productos y exportación a Excel. |
 
 La consulta de `RemoteExample.jsx` y `SwrExample.jsx` está en `peopleApi.js` y usa datos locales y una breve espera para que puedas ejecutarla sin servidor. En una aplicación real, reemplaza `loadPeople` por una petición a tu API que devuelva `{ rows, total }`; conserva `manualSorting`, `manualFiltering`, `manualPagination` y los callbacks de estado. El [README principal](../README.md#datos-del-servidor) incluye un ejemplo con `fetch` y cancelación de peticiones.
 
-Los once componentes son independientes. Puedes copiar uno a tu aplicación, instalar el paquete y ajustar los datos, columnas y callbacks. La [página pública](https://jazielisai.github.io/data_table_lib/#demo) los muestra todos con una vista interactiva y un botón para copiar el código. El ejemplo de personas inicia en galería y permite ordenar, filtrar, seleccionar varias filas y volver a la tabla. Recuerda la presentación elegida en el navegador.
+Los doce componentes son independientes. Puedes copiar uno a tu aplicación, instalar el paquete y ajustar los datos, columnas y callbacks. La [página pública](https://jazielisai.github.io/data_table_lib/#demo) los muestra todos con una vista interactiva y un botón para copiar el código. El ejemplo de personas inicia en galería y permite ordenar, filtrar, seleccionar varias filas y volver a la tabla. Recuerda la presentación elegida en el navegador.

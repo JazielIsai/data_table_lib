@@ -12,6 +12,7 @@ import ThemesExample from '../examples/ThemesExample.jsx';
 import ThumbnailsExample from '../examples/ThumbnailsExample.jsx';
 import SwrExample from '../examples/SwrExample.jsx';
 import RouterExample from '../examples/RouterExample.jsx';
+import OrdersExample from '../examples/OrdersExample.jsx';
 import basicSource from '../examples/BasicExample.jsx?raw';
 import editableSource from '../examples/EditableExample.jsx?raw';
 import remoteSource from '../examples/RemoteExample.jsx?raw';
@@ -23,6 +24,7 @@ import themesSource from '../examples/ThemesExample.jsx?raw';
 import thumbnailsSource from '../examples/ThumbnailsExample.jsx?raw';
 import swrSource from '../examples/SwrExample.jsx?raw';
 import routerSource from '../examples/RouterExample.jsx?raw';
+import ordersSource from '../examples/OrdersExample.jsx?raw';
 import anaPhoto from '../examples/assets/ana.jpg';
 import luisPhoto from '../examples/assets/luis.jpg';
 import martaPhoto from '../examples/assets/marta.jpg';
@@ -95,7 +97,10 @@ const demos = [
     Component: SwrExample, code: swrSource, file: 'SwrExample.jsx' },
   { id: 'router', label: 'Router', title: 'La vista vive en la URL',
     description: 'Búsqueda, filtros y orden en la dirección, con React Router, Next u otro router.',
-    Component: RouterExample, code: routerSource, file: 'RouterExample.jsx' }
+    Component: RouterExample, code: routerSource, file: 'RouterExample.jsx' },
+  { id: 'orders', label: 'Pedidos', title: 'Totales y detalle de cada pedido',
+    description: 'Un pie que suma todo lo filtrado y filas que se abren para ver los productos.',
+    Component: OrdersExample, code: ordersSource, file: 'OrdersExample.jsx' }
 ];
 
 function CopyButton({ value }) {
@@ -208,7 +213,7 @@ function App() {
       <section className="demo-section" id="demo" aria-labelledby="demo-title">
         <div className="section-heading">
           <p className="eyebrow">Pruébala aquí</p>
-          <h2 id="demo-title">Once ejemplos reales para explorar.</h2>
+          <h2 id="demo-title">Doce ejemplos reales para explorar.</h2>
           <p>Los ejemplos importan las mismas entradas públicas que usarías en otro proyecto.</p>
         </div>
         <div className="demo-switcher" role="group" aria-label="Tipo de ejemplo">

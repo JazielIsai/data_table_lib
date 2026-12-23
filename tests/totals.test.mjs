@@ -193,3 +193,12 @@ test('rows that onExport returns are the ones totalled', async () => {
     URL.createObjectURL = original;
   }
 });
+
+test('loadRows: totals in the answer fill the footer; the totals prop still wins', async () => {
+  const loadRows = async () => ({ rows: [{ id: 1, a: 2 }], total: 30, totals: { a: 600 } });
+  const columns = [{ field: 'n' }, { field: 'a', total: 'sum' }];
+  const { rerender } = render(h(Table, { columns, loadRows }));
+  await waitFor(() => assert.match(footer()?.textContent ?? '', /Total · 30 filas.*600/s));
+  rerender(h(Table, { columns, loadRows, totals: { a: 1 } }));
+  assert.equal(document.querySelector('tfoot td.dt-total').textContent, '1');
+});

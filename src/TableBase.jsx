@@ -38,7 +38,7 @@ export function DataTable({
   virtualization = false,
   manualSorting: manualSortingProp = false, manualFiltering: manualFilteringProp = false,
   manualPagination: manualPaginationProp = false, rowCount: rowCountProp, loadRows, refreshKey,
-  totals: serverTotals, totalLabel,
+  totals: totalsProp, totalLabel,
   renderDetail, canExpand, expandedRowIds, defaultExpandedRowIds, onExpandedChange,
   selectable = false, selectedRowIds: controlledSelected, onSelectionChange,
   defaultImageView = 'thumbnail', imageView: controlledImageView,
@@ -126,6 +126,8 @@ export function DataTable({
     pageSize: Math.max(1, Number(pagination.pageSize) || 10) });
   const rows = remote.enabled ? remote.rows : suppliedRows;
   const rowCount = remote.enabled ? remote.total : rowCountProp;
+  // Totals from the API answer (loadRows) unless the app passes its own.
+  const serverTotals = totalsProp ?? (remote.enabled ? remote.totals : undefined);
   const manualSorting = manualSortingProp || remote.enabled;
   const manualFiltering = manualFilteringProp || remote.enabled;
   const manualPagination = manualPaginationProp || remote.enabled;

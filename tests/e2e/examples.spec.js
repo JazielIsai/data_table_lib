@@ -46,7 +46,7 @@ test('the basic example downloads an Excel file', async ({ page }, testInfo) => 
   await page.goto('./');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Exportar Excel' }).click()
+    page.locator('main > section').nth(3).getByRole('button', { name: 'Exportar Excel' }).click()
   ]);
   expect(download.suggestedFilename()).toBe('personas.xlsx');
   const file = testInfo.outputPath('personas.xlsx');
@@ -332,4 +332,34 @@ test('the router example keeps the view in its address, with links and Back', as
   await section.getByRole('searchbox', { name: 'Buscar en la tabla' }).fill('Ana');
   await expect(address).toContainText('?view=');
   expect(new URL(page.url()).search).toBe('');
+});
+
+test('the orders example totals every filtered order and opens an order\'s products', async ({ page }, testInfo) => {
+  await page.goto('./');
+  const section = page.locator('main > section').nth(11);
+  const footer = section.locator('tfoot');
+  await expect(footer).toContainText('Total · 12 pedidos');
+  await expect(footer).toContainText('$37,935.00');
+  await expect(section.locator('tbody tr')).toHaveCount(10);
+  await section.getByRole('searchbox', { name: 'Buscar en la tabla' }).fill('Ana');
+  await expect(footer).toContainText('Total · 2 pedidos');
+  await expect(footer).toContainText('$6,005.00');
+  await section.getByRole('button', { name: 'Mostrar detalle de la fila 1042' }).click();
+  const products = section.getByRole('table', { name: 'Productos del pedido 1042' });
+  await expect(products).toBeVisible();
+  await expect(products.getByRole('cell', { name: 'Silla ergonómica' })).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    section.getByRole('button', { name: 'Exportar Excel' }).click()
+  ]);
+  expect(download.suggestedFilename()).toBe('pedidos.xlsx');
+  const file = testInfo.outputPath('pedidos.xlsx');
+  await download.saveAs(file);
+  const { readFile } = await import('node:fs/promises');
+  const { fromXlsx } = await import('../../dist/xlsx.js');
+  const bytes = await readFile(file);
+  const sheet = await fromXlsx(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  expect(sheet.at(-1)).toEqual(['Total · 2 pedidos', null, null, 8, 6005]);
+  const { violations } = await new AxeBuilder({ page }).include('main > section:nth-of-type(12)').analyze();
+  expect(violations.map((item) => item.id)).toEqual([]);
 });

@@ -35,7 +35,7 @@ export function useRemoteRows({ loadRows, refreshKey, search, filters, sort, pag
         .then(() => latestLoadRows.current(query, { signal: controller.signal }))
         .then((result) => {
           if (id !== request.current) return;
-          setData({ rows: resultRows(result), total: resultTotal(result), loaded: true });
+          setData({ rows: resultRows(result), total: resultTotal(result), totals: result?.totals, loaded: true });
           setStatus({ loading: false, error: null });
         })
         .catch((cause) => {
@@ -60,6 +60,7 @@ export function useRemoteRows({ loadRows, refreshKey, search, filters, sort, pag
     enabled,
     rows: data.rows,
     total: data.total,
+    totals: data.totals,
     loading: enabled && status.loading && !data.loaded,
     refreshing: enabled && status.loading && data.loaded,
     error: enabled ? status.error : null,
