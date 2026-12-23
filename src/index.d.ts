@@ -57,6 +57,8 @@ export interface TableColumn<Row extends TableRow = TableRow> {
   maxWidth?: number;
   sortable?: boolean;
   filterable?: boolean;
+  /** A typed filter instead of text: number range, date range or a list of options. Implies filterable. */
+  filter?: FilterKind;
   searchable?: boolean;
   type?: 'text' | 'search' | 'email' | 'tel' | 'url' | 'password' | 'textarea'
     | 'date' | 'time' | 'datetime-local' | 'number' | 'range' | 'color'
@@ -101,7 +103,7 @@ export interface TableColumn<Row extends TableRow = TableRow> {
   onImageClick?: (value: TableImageValue | string | null | undefined, row: Row) => void;
   renderCell?: (value: unknown, row: Row, rowIndex: number) => ReactNode;
   sortFn?: (left: unknown, right: unknown, leftRow: Row, rightRow: Row) => number;
-  filterFn?: (value: unknown, filter: string, row: Row) => boolean;
+  filterFn?(value: unknown, filter: FilterValue, row: Row): boolean;
   validate?: (value: unknown, row: Row) => string | null | undefined;
   /**
    * A total in the footer over every filtered row, all pages included.
@@ -258,7 +260,7 @@ export interface TableLabels {
 }
 export interface TableView {
   search?: string;
-  filters?: Record<string, string>;
+  filters?: Filters;
   sort?: TableSort | null;
   columnOrder?: string[];
   columnVisibility?: Record<string, boolean>;
@@ -266,10 +268,23 @@ export interface TableView {
   layout?: TableLayout;
   imageView?: TableImageView;
 }
+/** The typed filters a column can ask for with `filter`. */
+export type FilterKind = 'range' | 'dateRange' | 'options';
+/**
+ * One filter value: text, `{ min, max }` for 'range' (numbers) and 'dateRange' ('YYYY-MM-DD'),
+ * or the chosen values for 'options'.
+ */
+export type FilterValue = string | { min?: number | string; max?: number | string }
+  | Array<string | number | boolean>;
+/**
+ * Filters by field. Each value is a FilterValue; it is typed loosely so code written for
+ * text filters (`filters.name ?? ''`) keeps compiling.
+ */
+export type Filters = Record<string, any>;
 /** What `loadRows` receives: the table's current search, filters, sort and page. */
 export interface TableRowsQuery {
   search: string;
-  filters: Record<string, string>;
+  filters: Filters;
   sort: TableSort | null;
   pageIndex: number;
   pageSize: number;
@@ -317,7 +332,7 @@ export interface TableCsvExport<Row extends TableRow = TableRow> {
     columns: TableColumn<Row>[];
     selectedIds: Array<string | number>;
     search: string;
-    filters: Record<string, string>;
+    filters: Filters;
     sort: TableSort | null;
     pagination: TablePagination;
     rowCount: number;
@@ -344,8 +359,8 @@ interface BaseProps<Row extends TableRow> {
   search?: string;
   onSearchChange?: (search: string) => void;
   searchPlaceholder?: string;
-  filters?: Record<string, string>;
-  onFiltersChange?: (filters: Record<string, string>) => void;
+  filters?: Filters;
+  onFiltersChange?(filters: Filters): void;
   paginationEnabled?: boolean;
   /** Renders only visible table rows. For the gallery, use `gallery.virtualization`. */
   virtualization?: boolean | {
